@@ -83,6 +83,11 @@ return {
           section = "vmarlier"
         },
         {
+          name = "miniature-fiesta",
+          action = create_repo_action(expand.path("~/Git/valentin.marlier/miniature-fiesta")),
+          section = "vmarlier"
+        },
+        {
           name = "flowState",
           action = create_repo_action(expand.path("~/Git/valentin.marlier/Go/FlowState")),
           section = "vmarlier"
