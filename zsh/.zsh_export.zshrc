@@ -16,6 +16,13 @@ export PATH=$PATH:/usr/local/lib/ruby/gems/2.6.0/bin
 ### Yarn path
 export PATH=$PATH:$HOME/.yarn/bin
 
+### Local secrets (~/.env, created from .env.tpl by install.sh)
+if [ -f "$HOME/.env" ]; then
+  set -a
+  source "$HOME/.env"
+  set +a
+fi
+
 ### Common
 export EDITOR="nvim"
 

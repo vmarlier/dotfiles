@@ -83,6 +83,13 @@ if [ ! -f ~/Git/$USER/dotfiles/litellm/litellm-keys.env ]; then
     printf 'LITELLM_SALT_KEY=litellm-%s\n' "$(uuidgen)" >> ~/Git/$USER/dotfiles/litellm/litellm-keys.env
 fi
 
+# ~/.env holds real secrets: copy the template once, never overwrite or symlink it
+if [ ! -f ~/.env ]; then
+    echo "Creating ~/.env from .env.tpl (fill in the values)..."
+    cp ~/Git/$USER/dotfiles/.env.tpl ~/.env
+    chmod 600 ~/.env
+fi
+
 # Copy fonts
 cp -r ~/Git/$USER/dotfiles/fonts/* ~/Library/Fonts/ 2>/dev/null || true
 

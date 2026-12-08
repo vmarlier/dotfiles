@@ -1,0 +1,1 @@
+KULALA_CORE_LICENSE_TOKEN=token_to_replace
