@@ -1,0 +1,180 @@
+# Neovim behavioural baseline
+
+Use this page to review changes by outcome, not by plugin. See
+[architecture](architecture.md) for load order and verification boundaries.
+
+**Evidence:** static readings of `f89a727` plus the worktree cleanup change.
+**Runtime verified: none.** Scenarios require separate authorization and
+disposable fixtures. Record results with versions and fixture details.
+
+**Intent:** only statements marked **Owner-approved** are requirements.
+Preserve other workflows pending review. Record decisions and dates beside
+the relevant contract. Neither upstream defaults nor a successful check
+establish intent.
+
+## Projects and worktrees
+
+### Select a working context
+
+- **Candidate:** selecting a project or worktree should put navigation and
+  the terminal title in the selected directory's context. Returning to the
+  project chooser should not silently discard edits.
+- **Observed:** [starter actions](lua/plugins/core.lua#L13-L149) mix curated
+  entries with directory scans, split out `worktree__*` and display `__` as
+  `/`. Selection closes the starter, changes directory and **toggles** the
+  tree. [Tree logic](lua/plugins/navigation.lua#L66-L106) requests global
+  root changes and checks for modified non-tree buffers before quitting a
+  lone tree window. [Title hooks](lua/utils/tab_title.lua) use the directory
+  basename. The [dashboard action](lua/plugins/core.lua#L251-L267) requests
+  deletion of all buffers before reopening the starter.
+- **Unresolved:** global versus tab-local context; whether returning to the
+  chooser should close buffers. **Check:** select an ordinary entry and a
+  worktree with the tree open and closed. Compare working directory, root
+  and iTerm title. Repeat with a modified scratch file and verify it survives.
+
+### Create and retire a worktree
+
+- **Candidate:** create a named sibling context on a new branch and switch
+  only on success. Cancel or failure should leave the current context intact.
+- **Owner-approved (2026-12-18):** keep bulk cleanup, preview targets and
+  skip dirty worktrees. Use an interactive picker to review the operation.
+- **Observed:** [Toolbox](lua/plugins/core.lua#L174-L194) calls the
+  [Git helper](lua/utils/worktree.lua). It uses the current directory name,
+  not a discovered repository root, to form `worktree__repo__purpose`.
+- **Implemented, not runtime verified:** `Space p` opens Toolbox. Choose
+  `Worktrees purge` to inspect the Git repository at Neovim's working
+  directory (`:pwd`), not all projects on the dashboard. The Snacks picker
+  shows the main worktree and non-context names as protected. If no targets
+  qualify, Enter closes the list without removing anything. Mark with Tab or Ctrl-A,
+  then Enter to review eligible paths (current row if nothing is marked).
+  Confirmation defaults to Cancel. The helper compares Git records and
+  rechecks status before non-forced removal. It excludes the current context,
+  locked or unavailable trees, modified editor buffers and unknown status.
+  Git status includes untracked files, **not ignored files**; those may be
+  lost on removal. Branches are not deleted.
+- **Unresolved:** creation below the repository root and valid purpose names.
+  **Check:** in a throwaway repository test creation, cancellation and duplicate
+  branches. Check a main-only repository and unrelated worktree names first.
+  For cleanup, mix clean, staged, untracked, locked and current trees;
+  include a path with spaces and a modified buffer. Cancel, then try a subset
+  and bulk selection. Change a clean target after preview and verify it stays.
+  Check partial failures and untouched branches. Never test on real worktrees.
+
+## Navigation and keys
+
+- **Candidate:** keep window movement, buffer cycling, tab switching and
+  symbol jumps distinct. Explicit jumps should not take over ordinary search.
+- **Observed:** [normal mappings](lua/config/mappings.lua) use Space for
+  windows, tree and toolbox; Tab for pickers, symbols and tools; comma for
+  buffers, tabs and splits. `Tab p` opens a general picker, not an explicit
+  file search. [Motion](lua/plugins/motion.lua) assigns `s`/`S` in normal,
+  visual and operator-pending modes without enabling search or character
+  interception. [Tree attachment](lua/plugins/navigation.lua#L1-L16) adds
+  Backspace, `.` and `?` over inherited defaults.
+- **Unresolved:** which exact chords are essential and whether file search
+  should include hidden or ignored files. **Check:** use two buffers in two
+  tabs and a split; move focus, cycle each independently, pick a symbol and
+  compare `/`, `f` and explicit jumps inside and outside the tree.
+
+## Terminal and AI
+
+- **Owner-approved (2026-12-18):** every new Neovim feature or command that
+  might use AI must go through the Snacks / Lazy UI, for example a picker.
+  Review the entry point even if AI is optional. This is not approval to
+  enable plugins, run an assistant or transmit content.
+- **Candidate:** offer a quick bottom shell and a dedicated terminal tab.
+  Leave terminal input without ending the process. Make CLI assistants
+  usable without requiring editor integrations.
+- **Observed:** [Tab t and Tab T](lua/config/mappings.lua#L49-L56) toggle
+  a bottom split and create a tab with a native terminal respectively.
+  [TermOpen](lua/config/options.lua#L25-L32) requests insert mode and hides
+  numbers and signs. [Alt+Space](lua/plugins/snacks.lua#L125-L134) calls
+  `stopinsert` in each terminal buffer. Commit `3b1a90d` records a move to
+  terminal AI. [AI plugins](lua/plugins/ai.lua) are inactive, but normal and
+  visual mappings still reference their commands. [Shell aliases](../zsh/.zsh_aliases.zshrc)
+  distinguish a wrapped CLI from the [proxy route](../litellm/README.md).
+- **Unresolved:** terminal-only versus optional editor AI, and whether old
+  chords are reserved. **Check:** in iTerm with an isolated shell, exercise
+  both layouts, leave input, return and confirm the same job is alive.
+  Inspect command registration without starting assistants or sending data.
+
+## Language assistance
+
+- **Candidate:** complete symbols and paths, expand snippets, and let Tab
+  traverse a visible menu without stealing its normal fallback. Make errors
+  conspicuous while keeping other diagnostics accessible on demand.
+- **Observed:** [completion and LSP](lua/plugins/coding.lua#L113-L202)
+  configure native snippet expansion, Tab/Shift-Tab cycling, arrow selection
+  and Enter replacement with selection enabled. [Options](lua/config/options.lua)
+  also disable insert arrows, turn off virtual text, restrict signs and
+  underlines to errors and open a non-focusing float on idle. [Mappings](lua/config/mappings.lua#L22-L35)
+  distinguish current-buffer and unfiltered diagnostic lists. No separate
+  lint runner is declared; server analyses such as Go staticcheck are configured.
+- **Unresolved:** arrow precedence and Enter when nothing was explicitly
+  selected. **Check:** with an attached Go server compare menu visible/hidden,
+  snippet and path completion. Use errors and warnings in two files to
+  distinguish inline, idle, buffer and wider diagnostic views.
+
+## Formatting and save
+
+- **Candidate:** apply predictable language-specific edits on save. A second
+  save should be stable; whitespace cleanup should preserve cursor and search.
+- **Observed:** [formatting](lua/plugins/coding.lua#L204-L229) requests LSP
+  first, then `goimports` and `gofmt` for Go; LSP-first for Lua/JSON; and
+  dedicated Terraform, Dart and SQL formatters. `shfmt` has options but no
+  shell entry. [Filetype and write hooks](lua/config/options.lua#L33-L48)
+  use `terraform-vars` versus the formatter's `terraform_vars`. A separate
+  [cleanup function](lua/config/options.lua#L175-L182) trims trailing spaces
+  for selected extensions including shell and YAML, not every file.
+- **Unresolved:** required format-on-save languages, actual `.tfvars`
+  detection and what a missing or slow formatter should do. **Check:** inspect
+  filetype and write hooks; compare first and second saves of Go, `.tfvars`,
+  YAML, shell and an untargeted file. Check imports, whitespace, cursor,
+  search register and missing-tool feedback separately.
+
+## Highlighting, indentation and folds
+
+- **Candidate:** maintain language-aware highlighting and folds without
+  overriding useful language-specific indentation. Keep fold controls usable
+  when parser and language-server support differ.
+- **Observed:** [parser logic](lua/plugins/core.lua#L272-L409) skips special
+  buffers, chooses indent folding for React filetypes and excludes Python,
+  HTML, YAML and Markdown from its indent expression. It checks for a language
+  but uses the filetype in parser lookups. [Options](lua/config/options.lua)
+  set two-space exceptions and map MDX to Markdown; [filetype rules](lua/config/filetype.lua)
+  map River to HCL. [Folding UI](lua/plugins/ui.lua#L39-L101), LSP folding
+  capabilities and `zM`/`zR` mappings also participate.
+- **Unresolved:** which indentation exceptions and initial folds matter;
+  effective provider when several apply. **Check:** compare Go, TSX, YAML,
+  Helm, MDX and River buffers for detected type, parser, indentation, initial
+  folds and close/open-all behaviour without fetching missing parsers.
+
+## Git integration
+
+- **Candidate:** see branch and edit context while working, inspect changes
+  without switching projects and keep repository-changing actions explicit.
+- **Observed:** [Git plugins](lua/plugins/git.lua) supply an editor command
+  and change signs. [Statusline](lua/plugins/lualine.lua#L85-L111) uses
+  branch and change data, hiding counts below 120 columns. The tree disables
+  Git decoration. [Git mappings](lua/config/mappings.lua#L39-L42) also request
+  browser and LazyGit actions; no LazyGit declaration was found in the
+  workstation manifests. [Toolbox](lua/plugins/core.lua#L195-L216) offers a
+  branch-labelled stash, which changes the working tree.
+- **Unresolved:** essential Git entry points versus optional external tools.
+  **Check:** inspect a modified fixture on a branch, at narrow and wide
+  widths and outside Git. Check command availability without opening a
+  browser, stashing changes or contacting a remote.
+
+## Owner review
+
+Review outcomes first. Accepting a candidate does not authorize a code change.
+Leave undecided exceptions open rather than assuming current behaviour is right.
+
+1. **Project switching:** decide whether one session shares a global project
+   or each tab owns its directory. Separately decide whether the dashboard
+   keeps buffers or offers to close them, protecting unsaved edits.
+2. **Keyboard and tools:** identify indispensable navigation and terminal
+   chords, whether CLI-first AI is the enduring choice, and which Git or AI
+   shortcuts should remain available.
+3. **Editing:** identify languages that must format on save, expected failure
+   handling, and any essential completion, diagnostic or folding exceptions.

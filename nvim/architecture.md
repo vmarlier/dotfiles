@@ -1,0 +1,68 @@
+# Neovim architecture
+
+Start with the [workflow contracts](behaviour.md) for what a change might
+affect. This page maps the implementation, not the owner's preferences.
+
+**Documentation ownership:** [README.md](README.md) is a historical local
+inventory. [The generator](lua/utils/readme.lua#L215-L226) can overwrite it
+through the installed config path. Its [import](lua/utils/index.lua) is
+commented out. Do not run it to discover the configuration or put durable
+notes in its output. Keep architecture here and decisions in `behaviour.md`.
+
+## Follow startup in order
+
+1. [init.lua](init.lua) clones lazy.nvim stable if absent, prepends its
+   runtime path, sets `,` as leader and disables external language providers.
+   Disabling the Node provider is distinct from using Node-based tools.
+2. [Utilities](lua/utils/index.lua) expose [autocommand groups](lua/utils/au.lua),
+   path expansion and worktree helpers. [Configuration](lua/config/index.lua)
+   loads [lazy.nvim](lua/config/lazy.lua) **before** [options and events](lua/config/options.lua),
+   [mappings](lua/config/mappings.lua) and [filetype additions](lua/config/filetype.lua).
+3. During lazy setup, lazy.nvim imports `lua/plugins/`. [Sonokai](lua/plugins/colorscheme.lua)
+   and [Snacks](lua/plugins/snacks.lua) explicitly load early. [Core](lua/plugins/core.lua)
+   combines project discovery, toolbox commands and eager Tree-sitter setup.
+   [Motion](lua/plugins/motion.lua) uses `VeryLazy` and key triggers;
+   [HTTP tools](lua/plugins/tools.lua) and [Helm enhancements](lua/plugins/coding.lua)
+   use filetypes. A top-level `require()` in mappings can load a deferred
+   module such as which-key or Toolbox earlier than its trigger suggests.
+4. Back in `init.lua`, [iTerm title updates](lua/utils/tab_title.lua) are
+   registered for `VimEnter` and `DirChanged`.
+
+## Trace a change across modules
+
+| Starting point | Follow through |
+| --- | --- |
+| Directory or tab changed | Starter and [worktree helper](lua/utils/worktree.lua) change the working directory. Check [tree roots and buffer entry](lua/plugins/navigation.lua), [statusline](lua/plugins/lualine.lua), title events and [shell hooks](../zsh/.tab_title.zsh) together. |
+| A key does the wrong thing | Check mode and buffer first. The central mappings use which-key, but options disable arrows, completion owns menu input, the tree installs local overrides and Snacks adds a terminal-local mapping on `TermOpen`. |
+| A language behaves differently | [Coding](lua/plugins/coding.lua) shares a server table between Mason's LSP integration and native `vim.lsp.config`/`enable` with a legacy fallback. Dart is excluded from Mason provisioning, not LSP setup. Helm references the YAML server; SQL supplies its own attach callback. Completion advertises client capabilities including folding. |
+| A file opens or saves differently | Filetype detection spans options and `filetype.lua`. [Parser setup](lua/plugins/core.lua#L272-L409) combines the `nvim-treesitter` main branch, native highlighting and fold expressions. [UI](lua/plugins/ui.lua) also configures folding and pairing. On write, check both Conform and the separate whitespace autocmd. |
+| Indicators disagree | [Git integration](lua/plugins/git.lua) and diagnostics feed the statusline, which hides some data at narrower widths. The tree has separate Git and severity settings. [AI specs](lua/plugins/ai.lua) currently return an empty table despite command mappings. |
+
+## Verification boundaries
+
+**Static:** follow imports, triggers, filetypes and callbacks; compare command
+providers and external executables with the [workstation declarations](../docs/workstation.md).
+The [ignore rules](../.gitignore) exclude `lazy-lock.json`. A fresh checkout
+does not pin the plugin revisions in the snapshot. Record the actual versions
+before attributing a regression to a particular plugin. A local lockfile
+policy change needs a separate decision.
+
+**Runtime requires separate approval.** Plain headless startup can clone
+plugins, check for updates, run builds, request Mason packages and install
+parsers at setup or on `FileType`. Project discovery also scans personal
+paths. Agree on disposable HOME/XDG state, fixtures, existing dependencies,
+network isolation and disabled installers before loading the config. Stop if
+those controls are unavailable. A clean startup that skips this config is not
+a test of it.
+
+In an approved isolated run, inspect startup messages, loaded plugins, effective
+filetype, attached clients and formatter availability. Use `:verbose nmap`,
+`:verbose imap`, `:verbose tmap` and `:verbose autocmd BufWritePre` in the
+affected buffers. Run the relevant [scenarios](behaviour.md) separately;
+headless success cannot establish terminal key delivery or interactive focus.
+
+For performance work, compare repeated `--startuptime` and lazy profile
+measurements under the same versions and cache conditions. Separate empty
+startup, opening a representative file and first use. Directory scans, early
+imports, parser setup and statusline diagnostic queries are hypotheses, not
+measured bottlenecks.

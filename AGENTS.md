@@ -1,0 +1,60 @@
+# Working on these dotfiles
+
+This checkout describes a personal macOS workstation. Preserve the owner's
+workflows, not necessarily the plugins that implement them. This file governs
+repository work; [global workstation policy](ai/CLAUDE.md) has a separate scope.
+Do not install these project instructions globally.
+
+## Read only what the task needs
+
+- Resuming work: read the [handover checkpoint](docs/workstation.md#read-only-handover),
+  then check `git status --short --branch`, the current revision and relevant
+  diffs, including untracked work. Confirm scope before continuing.
+- Installation, package ownership, shell or machine boundaries:
+  [workstation map](docs/workstation.md).
+- Editor changes: start with the affected [behaviour](nvim/behaviour.md),
+  then trace its [implementation and checks](nvim/architecture.md).
+- Proxy operations: [LiteLLM runbook](litellm/README.md). For the bootstrap
+  overview see the [human entry point](README.md).
+
+## Change boundaries
+
+- Check Git status first. Preserve unrelated edits, comments and formatting.
+  Treat linked files as live configuration. Do not stage, commit or push
+  without explicit authorization.
+- Stay in the approved scope. Get owner approval for workflow, keymap,
+  architecture or dependency ownership changes. A candidate is not permission
+  to change behaviour. Do not bundle cleanup with documentation or refactoring.
+- For any new Neovim feature or command that might use AI, follow the
+  [owner's UI requirement](nvim/behaviour.md#terminal-and-ai).
+- Keep investigation static by default. Obtain separate approval before
+  runtime checks, installs, updates, bootstrap, link changes or destructive
+  actions. Describe commands, affected paths, side effects and cleanup first.
+- Never source shell files to inspect them. Do not read, print or commit
+  credentials, local environment values, keys, private backups or service
+  state. Document roles, not machine-specific values.
+
+## Change and finish
+
+Trace the active source and its load order. Identify the intended outcome,
+affected contracts and regression risks. Make the smallest approved change
+using existing conventions. Keep tool declarations in their owning manifest;
+keep editor changes in the appropriate `config`, `plugins` or `utils` module.
+
+Review the scoped diff, including new files. Check links and source references
+for documentation; for configuration, run only applicable authorized checks.
+Never equate a static reading or successful startup with a working interactive
+workflow.
+
+## Leave a recoverable checkpoint
+
+Record a decision, constraint, material finding or verification result in its
+owning document as it becomes known, within the authorized scope. Separate
+observations, proposals, approvals and verified results. Keep temporary
+execution details in session state, not in project notes.
+
+At milestones or before interruption, refresh the handover checkpoint if
+status changed: scope, progress, blockers, verification limits and next safe
+action. Link to decisions rather than copying them. Reconcile conflicting
+notes, recollection and checkout state against source and Git history. Do
+not reopen approved decisions without new evidence.
