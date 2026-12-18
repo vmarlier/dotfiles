@@ -10,20 +10,20 @@ documented.
 
 | Boundary | Source and deployment |
 | --- | --- |
-| Linked from this checkout | The installer links [Neovim](../nvim/init.lua) as a directory under `~/.config`, the [Zsh entry point](../zsh/.zshrc), exports and aliases under home, [Starship](../zsh/starship.toml) and the [Brewfile](../brew/Brewfile) under `~/.config`, [asdf defaults](../asdf/README.md) under home and [LiteLLM](../litellm/README.md) at `~/.litellm`. A checkout edit may affect the next session without reinstalling. |
+| Linked from this checkout | The installer links [Neovim](../nvim/init.lua) as a directory under `~/.config`, the [Zsh entry point](../zsh/.zshrc), exports and aliases under home, [Starship](../zsh/starship.toml) and the [Brewfile](../brew/Brewfile) under `~/.config`, [asdf defaults](../asdf/README.md) under home. A checkout edit may affect the next session without reinstalling. |
 | Instructions | [AGENTS.md](../AGENTS.md) is for the checkout. The installer links the single [global workstation policy](../ai/AGENTS.md) to `~/.claude/CLAUDE.md` and `~/.copilot/copilot-instructions.md`; edit only the source. A pre-existing regular file at either destination must be moved aside manually. It leaves `~/AGENTS.md` and `~/.codex/AGENTS.md` alone. |
 | Git and SSH | [Git settings](../git/.gitconfig) and [SSH config](../ssh/config) are manual references, not installer targets. Review identity, URL rewriting and host-specific paths locally. Do not copy credentials, keys or personal values into documentation. |
 | Terminal and fonts | [Font files](../fonts/Fonts/) are copied without replacing existing files in `~/Library/Fonts`. [iTerm2 profiles](../iterm2/Profiles.json) and [colors](../iterm2/Colors.itermcolors) are manual exports. Check the active profile separately before proposing changes. |
 | External | A separate private checkout supplies `swenv` and completion. Local Kubernetes state, service credentials and installed tool data are not repository inputs for an audit. |
 | Optional | `install.sh --apply` asks Y/N (default N, skipped without a terminal) before cloning the private `sre-workstation` repository next to this checkout and enabling its `.githooks` pre-commit hook (needs `gitleaks`, from the Brewfile). `--check` reports whether it is present and which Keychain items are missing, without reading secrets. |
-| Local only | The installer copies the [environment template](../.env.tpl) once to `~/.env` and generates missing proxy keys. Real values stay off Git. The [proxy runbook](../litellm/README.md) owns LiteLLM startup, authentication and recovery. |
-| Optional | [Harness usage](../observability/README.md) is a separate Compose project, not part of Zsh, LiteLLM or the bootstrap. |
+| Local only | The installer copies the [environment template](../.env.tpl) once to `~/.env`. Real values stay off Git. |
+| Optional | [Harness usage](../observability/README.md) is a separate Compose project, not part of Zsh or the bootstrap. |
 
 ### Shell to editor
 
 [Zsh startup](../zsh/.zshrc) loads [exports](../zsh/.zsh_export.zshrc) and
-[aliases](../zsh/.zsh_aliases.zshrc), Oh My Zsh, completions, local proxy
-settings, Starship and [title hooks](../zsh/.tab_title.zsh). `EDITOR` and
+[aliases](../zsh/.zsh_aliases.zshrc), Oh My Zsh, completions,
+Starship and [title hooks](../zsh/.tab_title.zsh). `EDITOR` and
 `vim` select Neovim. The hooks distinguish an idle prompt from a running
 command and can include Kubernetes context. [Neovim](../nvim/architecture.md)
 writes its own directory title. The tracked Powerlevel10k file is not sourced

@@ -3,7 +3,7 @@
 For Claude or Codex alone, start with the existing `tokview` workflow.
 This optional OrbStack project compares **new, opted-in Claude Code and
 Copilot CLI runs** without changing their model routing or importing history.
-It is separate from [LiteLLM](../litellm/README.md). No Codex or Gemini
+No Codex or Gemini
 adapter yet. Token categories differ; these are not subscription balances,
 Copilot credits or billable totals.
 

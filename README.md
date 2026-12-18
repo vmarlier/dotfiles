@@ -7,7 +7,7 @@ Neovim, with development tools managed through Homebrew and asdf.
 
 - [Workstation layout, maintenance risks and handover](docs/workstation.md)
 - [Neovim architecture](nvim/architecture.md) and [editing workflows](nvim/behaviour.md)
-- [asdf version file](asdf/README.md) and [LiteLLM proxy runbook](litellm/README.md)
+- [asdf version file](asdf/README.md)
 - [Optional local harness usage dashboard](observability/README.md)
 - [Repository instructions for agents](AGENTS.md)
 

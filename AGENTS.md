@@ -15,9 +15,8 @@ Do not install these project instructions globally.
   [Brew-first rule](docs/workstation.md#package-ownership) for overlaps.
 - Editor changes: start with the affected [behaviour](nvim/behaviour.md),
   then trace its [implementation and checks](nvim/architecture.md).
-- Proxy operations: [LiteLLM runbook](litellm/README.md). Local metrics:
-  [harness usage](observability/README.md). Synthetic checks and real
-  telemetry require separate approval.
+- Local metrics: [harness usage](observability/README.md). Synthetic checks
+  and real telemetry require separate approval.
 - Keep small or manual areas in the workstation map. Add a local runbook
   only for a distinct workflow; link it from the map and
   [human entry point](README.md) instead of repeating instructions.

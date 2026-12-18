@@ -13,7 +13,6 @@ root="${HOME:?}/Git/${USER:?}"
 repo="$root/dotfiles"
 backups="$root/backups"
 custom="${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}/plugins"
-keys="$repo/litellm/litellm-keys.env"
 sre="$root/sre-workstation"
 KEYCHAIN_SERVICES=(github-pat grafana-token env0-api-key env0-api-secret)
 
@@ -51,7 +50,6 @@ links() {
     link_config "$repo/ai/AGENTS.md" "$HOME/.claude/CLAUDE.md"
     link_config "$repo/ai/AGENTS.md" "$HOME/.copilot/copilot-instructions.md"
     link_config "$HOME/.kube" "$HOME/kube_contexts"
-    link_config "$repo/litellm" "$HOME/.litellm"
 }
 
 ASDF_PLUGINS=(
@@ -187,10 +185,9 @@ plugins inspect
 nvim_dependencies inspect
 keychain_report
 sre_workstation inspect
-for file in "$HOME/.env" "$keys"; do
-    [[ ! -L "$file" && ( ! -e "$file" || -f "$file" ) ]] ||
-        die "Expected a regular local file: ${file##*/}"
-done
+file="$HOME/.env"
+[[ ! -L "$file" && ( ! -e "$file" || -f "$file" ) ]] ||
+    die "Expected a regular local file: ${file##*/}"
 for tool in asdf brew claude codex copilot kubectl orb starship tokview uv; do
     command -v "$tool" >/dev/null || echo "Not on PATH: $tool"
 done
@@ -234,11 +231,6 @@ if ! command -v tokview >/dev/null; then
 fi
 
 mkdir -p ~/.config ~/.kube ~/.aws ~/go ~/.local/bin ~/.claude ~/.copilot ~/Library/Fonts
-if [[ ! -e "$keys" ]]; then
-    master=$(uuidgen)
-    salt=$(uuidgen)
-    (umask 077; set -C; printf 'LITELLM_MASTER_KEY=litellm-%s\nLITELLM_SALT_KEY=litellm-%s\n' "$master" "$salt" > "$keys")
-fi
 if [[ ! -e "$HOME/.env" ]]; then
     (umask 077; set -C; cat "$repo/.env.tpl" > "$HOME/.env")
     echo "Fill in ~/.env manually."
