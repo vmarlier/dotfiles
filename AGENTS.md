@@ -2,7 +2,7 @@
 
 This checkout describes a personal macOS workstation. Preserve the owner's
 workflows, not necessarily the plugins that implement them. This file governs
-repository work; [global workstation policy](ai/CLAUDE.md) has a separate scope.
+repository work; [global workstation policy](ai/AGENTS.md) has a separate scope.
 Do not install these project instructions globally.
 
 ## Read only what the task needs

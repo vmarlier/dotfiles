@@ -11,7 +11,7 @@ documented.
 | Boundary | Source and deployment |
 | --- | --- |
 | Linked from this checkout | The installer links [Neovim](../nvim/init.lua) as a directory under `~/.config`, the [Zsh entry point](../zsh/.zshrc), exports and aliases under home, [Starship](../zsh/starship.toml) and the [Brewfile](../brew/Brewfile) under `~/.config`, [asdf defaults](../asdf/README.md) under home and [LiteLLM](../litellm/README.md) at `~/.litellm`. A checkout edit may affect the next session without reinstalling. |
-| Instructions | [AGENTS.md](../AGENTS.md) is for the checkout. The installer links [global workstation policy](../ai/CLAUDE.md) to `~/.claude/CLAUDE.md`, matching the observed link. It leaves `~/AGENTS.md` alone. |
+| Instructions | [AGENTS.md](../AGENTS.md) is for the checkout. The installer links the single [global workstation policy](../ai/AGENTS.md) to `~/.claude/CLAUDE.md` and `~/.copilot/copilot-instructions.md`; edit only the source. A pre-existing regular file at either destination must be moved aside manually. It leaves `~/AGENTS.md` and `~/.codex/AGENTS.md` alone. |
 | Git and SSH | [Git settings](../git/.gitconfig) and [SSH config](../ssh/config) are manual references, not installer targets. Review identity, URL rewriting and host-specific paths locally. Do not copy credentials, keys or personal values into documentation. |
 | Terminal and fonts | [Font files](../fonts/Fonts/) are copied without replacing existing files in `~/Library/Fonts`. [iTerm2 profiles](../iterm2/Profiles.json) and [colors](../iterm2/Colors.itermcolors) are manual exports. Check the active profile separately before proposing changes. |
 | External | A separate private checkout supplies `swenv` and completion. Local Kubernetes state, service credentials and installed tool data are not repository inputs for an audit. |
@@ -41,7 +41,7 @@ When reviewing ownership, compare executable names as well as package names
 (`golang`/`go`, `nodejs`/`node`, `flux2`/`flux`, `kubectl`/`kubernetes-cli`).
 Check both the Brew binary and the path after shims. An installed shim alone
 proves neither the selected version nor a working command. For new defaults,
-avoid duplicate installations and keep [global policy](../ai/CLAUDE.md)
+avoid duplicate installations and keep [global policy](../ai/AGENTS.md)
 separate from this repository's restore decisions.
 
 ## Restore review

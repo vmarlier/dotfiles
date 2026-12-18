@@ -46,7 +46,8 @@ links() {
     link_config "$repo/zsh/starship.toml" "$HOME/.config/starship.toml"
     link_config "$repo/brew/Brewfile" "$HOME/.config/Brewfile"
     link_config "$backups/Access/swenv.zsh" "$HOME/.local/bin/swenv"
-    link_config "$repo/ai/CLAUDE.md" "$HOME/.claude/CLAUDE.md"
+    link_config "$repo/ai/AGENTS.md" "$HOME/.claude/CLAUDE.md"
+    link_config "$repo/ai/AGENTS.md" "$HOME/.copilot/copilot-instructions.md"
     link_config "$HOME/.kube" "$HOME/kube_contexts"
     link_config "$repo/litellm" "$HOME/.litellm"
 }
@@ -192,7 +193,7 @@ if ! command -v tokview >/dev/null; then
     uv tool install token-viewer
 fi
 
-mkdir -p ~/.config ~/.kube ~/.aws ~/go ~/.local/bin ~/.claude ~/Library/Fonts
+mkdir -p ~/.config ~/.kube ~/.aws ~/go ~/.local/bin ~/.claude ~/.copilot ~/Library/Fonts
 if [[ ! -e "$keys" ]]; then
     master=$(uuidgen)
     salt=$(uuidgen)
