@@ -4,8 +4,8 @@ Use this page to review changes by outcome, not by plugin. See
 [architecture](architecture.md) for load order and verification boundaries.
 
 **Evidence:** configuration observations are static unless marked verified.
-The 2026-12-18 checks below used [isolated headless Neovim](architecture.md#isolated-run).
-They do not establish interactive UI behaviour. Further runtime checks require
+The 2026-12-18 checks used [isolated Neovim fixtures](architecture.md#isolated-run).
+Only the PTY checks exercised the terminal UI. Further runtime checks require
 separate authorization and disposable fixtures.
 
 **Intent:** only statements marked **Owner-approved** are requirements.
@@ -57,7 +57,7 @@ establish intent.
 - **Observed:** [Toolbox](lua/plugins/core.lua#L161-L180) calls the
   [Git helper](lua/utils/worktree.lua). It uses the current directory name,
   not a discovered repository root, to form `worktree__repo__purpose`.
-- **Implemented, not runtime verified:** `Space p` opens Toolbox. Choose
+- **Implemented:** `Space p` opens Toolbox. Choose
   `Worktrees purge` to inspect the Git repository at Neovim's working
   directory (`:pwd`), not all projects on the dashboard. The Snacks picker
   shows the main worktree and non-context names as protected. If no targets
@@ -68,6 +68,11 @@ establish intent.
   locked or unavailable trees, modified editor buffers and unknown status.
   Git status includes untracked files, **not ignored files**; those may be
   lost on removal. Branches are not deleted.
+- **Verified (PTY):** Enter closed a main-only picker. In a disposable
+  repository, default cancellation, single selection with spaces and bulk
+  removal preserved branches, protected rows and a target dirtied after
+  preview. Protected cases included main, other names, current, locked,
+  modified, staged, untracked and unsaved buffers.
 - **Unresolved:** creation below the repository root and valid purpose names.
   **Check:** in a throwaway repository test creation, cancellation and duplicate
   branches. Check a main-only repository and unrelated worktree names first.
@@ -129,6 +134,9 @@ establish intent.
   terminal AI. [AI plugins](lua/plugins/ai.lua) are inactive, but normal and
   visual mappings still reference their commands. [Shell aliases](../zsh/.zsh_aliases.zshrc)
   distinguish a wrapped CLI from the [proxy route](../litellm/README.md).
+- **Verified (PTY):** `Tab t` reopened the same shell job. `Tab T` started
+  a distinct job that survived `,k` and `,l`. Both accepted Alt-Space
+  (Escape followed by Space) to leave input. The native shell exited cleanly.
 - **Unresolved:** terminal-only versus optional editor AI, and whether old
   chords are reserved. **Check:** in iTerm with an isolated shell, exercise
   both layouts, leave input, return and confirm the same job is alive.
@@ -155,15 +163,21 @@ establish intent.
 - **Verified:** Go, Markdown/MDX, YAML, Helm and Python fixtures attached
   their expected servers. BasedPyright completed `str.upper` and reported a
   type error; Ruff flagged an unused import. Help used `vimdoc` and a native
-  omnifunc without an LSP client. The completion menu and remote Flux schema
-  resolution were not exercised.
-- **Verified:** `gopls` returned document symbols across two modules,
+  omnifunc without an LSP client. `gopls` returned document symbols across two modules,
   a split and a standalone file.
+- **Verified (PTY):** in a Go completion menu, Tab/Shift-Tab and Down/Up
+  moved the selection. Enter accepted the selected item or the first item
+  with no selection. Tab indented outside the menu. Path completion and
+  native snippet expansion both worked.
+- **Verified (remote schemas):** with `NVIM_K8S_SCHEMAS=1`, `yamlls` flagged
+  invalid booleans in Flux v1 `GitRepository` (`spec.suspend`) and
+  `Kustomization` (`spec.prune`) and cleared both after correction.
+  `*.flux.yaml`, `*.flux.yml` and `gotk-sync.yaml` matched; `plain.yaml`
+  did not. With the switch off none produced those schema errors.
 - **Non-issue (owner confirmed, 2026-12-18):** `No results for LSP` meant
   the lookup found no match for the keyword under the cursor. An empty
   result does not indicate a missing client or require reattachment.
-- **Unresolved:** arrow precedence and Enter when nothing was explicitly
-  selected. **Check:** with an attached Go server compare menu visible/hidden,
+- **Check:** with an attached Go server compare menu visible/hidden,
   snippet and path completion. Use errors and warnings in two files to
   distinguish inline, idle, buffer and wider diagnostic views. Check a broken
   Markdown link, a Helm template versus ordinary YAML, and a Python type

@@ -94,9 +94,8 @@ interfaces live with their [behavioural contracts](../nvim/behaviour.md).
 
 ## Read-only handover
 
-**Readiness checkpoint.** The owner accepted the [native tab bar](../nvim/behaviour.md#tab-bar).
-[v1.9.0](https://github.com/vmarlier/dotfiles/releases/tag/v1.9.0) was
-published at `349662f` with only Neovim changes. Follow the
+**Readiness checkpoint.** [v1.12.0](https://github.com/vmarlier/dotfiles/releases/tag/v1.12.0)
+was published at `e0ea5f8` with language tooling improvements. Follow the
 [release rules](../AGENTS.md#neovim-releases) for future publications.
 
 - **Approved:** documentation, [project switching](../nvim/behaviour.md#select-a-working-context),
@@ -105,18 +104,18 @@ published at `349662f` with only Neovim changes. Follow the
   policy separate and durable editor notes outside the snapshot. Use Markdown and
   Git history. Revisit OpenSpec for significant multi-stage changes; defer
   skills, custom tooling and CI until repeated work justifies them.
-- **Evidence:** static source tracing, Lua parsing and documentation link checks.
-  The owner reported an empty cleanup notification. The picker now includes
-  protected rows; the main-only path still needs interactive confirmation.
-  Runtime checks, actual worktree removal and other maintenance fixes require
-  separate approval.
+- **Evidence:** the [isolated checks](../nvim/architecture.md#isolated-run)
+  covered interactive completion, terminal keys, the worktree picker
+  (including main-only) and opt-in Flux schema resolution. Further runtime
+  checks and real worktree removal require separate approval.
 - **Workstation:** [Brew-first ownership](#package-ownership) is reflected
   in the manifests. [Restore](#restore-review) now includes Neovim.
   Dependency declarations and simulated shell flow were checked, not a
   real clean-Mac installation.
 - **Observability:** v1.11.0 was deployed on OrbStack. The
   [privacy check](../observability/README.md#privacy-check) covered synthetic
-  data only. Real telemetry remains off pending separate approval.
+  data only. No real client exports were enabled for this stack. Treat
+  existing managed telemetry as separate; do not redirect it.
 - **Editor:** the [isolated run](../nvim/architecture.md#isolated-run)
   verified project switching, server attachment, the [approved Terraform
   default](../nvim/behaviour.md#language-assistance) and repeat saves on
@@ -124,9 +123,9 @@ published at `349662f` with only Neovim changes. Follow the
   BasedPyright, Ruff and `tofu-ls` were installed via Homebrew.
   The reported [empty LSP lookup](../nvim/behaviour.md#language-assistance)
   was expected, not an attachment failure.
-- **Next:** interactive completion, terminal key delivery and remote Flux
-  schemas remain unverified.
-  Keep [remaining workflow decisions](../nvim/behaviour.md#owner-review) separate.
+- **Next:** keep [remaining workflow decisions](../nvim/behaviour.md#owner-review)
+  separate from verification. A real client pilot requires a policy review
+  and separate approval.
 
 For a handover, start at [AGENTS.md](../AGENTS.md) with no prior chat.
 Identify local edits, trace one linked setting and one editor workflow to

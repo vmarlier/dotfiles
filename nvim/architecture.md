@@ -145,6 +145,14 @@ nvim-treesitter `194492ac`, Conform `d016443b`, Mason `2a6940af`, nvim-cmp
 `v:errmsg` while clearing a nonexistent `FileExplorer` group. Disabling
 that redundant hook cleared the error on both file and directory startup.
 
+Follow-up checks at `e0ea5f8` drove Neovim's terminal UI through a
+pseudo-terminal (PTY) with real key sequences, `gopls`, an isolated shell
+and disposable Git worktrees. Network access and installation were blocked.
+This checks input received by Neovim, not the active iTerm2 profile.
+Separately, headless Neovim used the checkout's YAML settings with
+`yaml-language-server` 2.0.0, general SchemaStore disabled and synthetic
+manifests. Only the opt-in check used remote schemas. No cluster was used.
+
 ## UI review proposals (not approved)
 
 Keep Sonokai and existing tools. Compare these options with the current

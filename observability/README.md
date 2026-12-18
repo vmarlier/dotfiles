@@ -72,6 +72,12 @@ variable alone does not guarantee redaction. Do not export if the destination
 or content settings cannot be confirmed. The synthetic check did not verify
 client policies, error-path logging or OrbStack domain access.
 
+A follow-up on 2026-12-18 confirmed Grafana health, anonymous dashboard
+rejection and loopback port publication. A disposable stack with separate
+ports and temporary storage returned the expected results for all five
+queries across two synthetic runs. Five series retained only `run`, `model`
+and `type` as data labels. No samples were sent to persistent storage.
+
 ## Local deployment
 
 The `harness-usage` project runs separately from the synthetic pilot. From
@@ -144,7 +150,10 @@ unset HARNESS_GRAFANA_PASSWORD
 ## Real usage requires separate approval
 
 Review existing telemetry settings, headers, endpoints, content capture and
-managed overrides first. Do not enable alongside a conflicting exporter.
+managed overrides first. An empty shell environment does not rule out managed
+exports. **Stop if a policy supplies an endpoint or authentication headers.**
+Do not redirect those headers to a local collector or override an existing
+exporter. Check Copilot's `telemetry.headersProvider` as well as static headers.
 Examples are per process, **not** global exports or shell startup edits:
 
 ```sh
