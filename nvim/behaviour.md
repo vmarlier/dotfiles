@@ -241,8 +241,9 @@ establish intent.
   and change signs. [Statusline](lua/plugins/lualine.lua#L85-L111) uses
   branch and change data, hiding counts below 120 columns. The tree disables
   Git decoration. [Git mappings](lua/config/mappings.lua#L39-L42) also request
-  browser and LazyGit actions; the [Brewfile](../brew/Brewfile) declares
-  `lazygit`. [Toolbox](lua/plugins/core.lua#L182-L203) offers a
+  browser actions; `lazygit` is no longer declared in the
+  [Brewfile](../brew/Brewfile) and its `Tab g l` chord was removed (owner,
+  2026-12-18). [Toolbox](lua/plugins/core.lua#L182-L203) offers a
   branch-labelled stash, which changes the working tree.
 - **Unresolved:** essential Git entry points versus optional external tools.
   **Check:** inspect a modified fixture on a branch, at narrow and wide

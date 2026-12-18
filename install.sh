@@ -103,11 +103,13 @@ plugins() {
 NVIM_MACOS=(cc make tar gzip unzip open pbcopy pbpaste zsh)
 NVIM_BREW=(
     # Core
-    curl git gtar jq lazygit node npm tree-sitter
+    curl git gtar jq node npm tree-sitter
     # Languages and formatters
-    basedpyright-langserver dart flutter go gofmt goimports gopls
-    nvim ruff shfmt sql-formatter terraform-ls tofu tofu-ls
+    basedpyright-langserver dart flutter go gofmt goimports
+    nvim ruff sql-formatter terraform-ls tofu tofu-ls
 )
+# Installed with `go install` (not Homebrew) into ~/go/bin.
+NVIM_GOBIN=(gopls)
 NVIM_ASDF=(helm rg terraform)
 # Mason package:executable. ESLint and vtsls are workstation additions.
 NVIM_MASON=(
@@ -131,7 +133,7 @@ nvim_dependencies() {
     [[ -f "$repo/nvim/install.lua" && -f "$repo/nvim/lua/config/bootstrap.lua" &&
        -f "$repo/nvim/lua/plugins/core.lua" && -f "$repo/nvim/lua/plugins/coding.lua" ]] ||
         die "Missing Neovim restore script or plugin specifications."
-    for tool in "${NVIM_MACOS[@]}" "${NVIM_BREW[@]}" "${NVIM_ASDF[@]}"; do
+    for tool in "${NVIM_MACOS[@]}" "${NVIM_BREW[@]}" "${NVIM_GOBIN[@]}" "${NVIM_ASDF[@]}"; do
         if ! command -v "$tool" >/dev/null; then
             echo "Neovim: not on PATH: $tool"
             missing=1
@@ -248,6 +250,8 @@ cd "$HOME"
 brew_prefix=$(brew --prefix)
 export PATH="$brew_prefix/bin:${ASDF_DATA_DIR:-$HOME/.asdf}/shims:$PATH"
 plugins install
+export PATH="${GOBIN:-$HOME/go/bin}:$PATH"
+command -v gopls >/dev/null || go install golang.org/x/tools/gopls@latest
 nvim_dependencies install
 
 if ! command -v claude >/dev/null; then

@@ -34,7 +34,6 @@ wk.add({
   { "<TAB>g",   group = "Git" },
   { "<TAB>gf",  ":Git<cr>",                                                                               desc = "Vim Fugitive" },
   { "<TAB>gb",  ":lua Snacks.gitbrowse()<cr>",                                                            desc = "Open Selection in browser" },
-  { "<TAB>gl",  ":lua Snacks.lazygit()<cr>",                                                              desc = "Open Lazygit" },
   { "<TAB>t",   function() require('snacks').terminal.toggle(nil, { win = { position = "bottom" } }) end, desc = "Open terminal (horizontal split)" },
   {
     "<TAB>T",

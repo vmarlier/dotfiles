@@ -81,12 +81,14 @@ For other filenames, a modeline can point to a local schema.
 ## Workstation restore
 
 [install.sh](../install.sh) groups executable requirements by provider
-(`NVIM_MACOS`, `NVIM_BREW`, `NVIM_ASDF`) and names each `NVIM_MASON`
+(`NVIM_MACOS`, `NVIM_BREW`, `NVIM_GOBIN`, `NVIM_ASDF`) and names each `NVIM_MASON`
 package and binary. Keep those checks aligned with [Brew](../brew/Brewfile),
 [asdf](../asdf/.tool-versions) and [server selection](lua/plugins/coding.lua).
 `rg` covers picker search without `fd`; Flutter supplies `dart`, Go supplies
-`gofmt`, and the Command Line Tools provide the compiler and `make`.
-Installing `shfmt` does not enable shell formatting on save.
+`gofmt`, and the Command Line Tools provide the compiler and `make`. `gopls`
+comes from `go install` in `~/go/bin`, not Homebrew.
+Neither `shfmt` nor `lazygit` is installed by the bootstrap (no `lazygit` chord remains); `shfmt` would not
+enable shell formatting on save anyway.
 
 After the links and toolchains exist, `--apply` runs [install.lua](install.lua)
 via `nvim -l`, not the interactive `init.lua`. It reads the [plugin specs](lua/plugins/),

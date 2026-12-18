@@ -127,8 +127,14 @@ interfaces live with their [behavioural contracts](../nvim/behaviour.md).
 
 ## Read-only handover
 
-**Readiness checkpoint.** [v1.12.0](https://github.com/vmarlier/dotfiles/releases/tag/v1.12.0)
-was published at `e0ea5f8` with language tooling improvements. Follow the
+**Readiness checkpoint.** [v1.15.0](https://github.com/vmarlier/dotfiles/releases/tag/v1.15.0)
+is the latest release (`git rev-list -n1 v1.15.0` gives its commit). Since v1.12.0: one global instruction source
+(`ai/AGENTS.md`) linked for Claude Code and Copilot CLI, Keychain-backed
+secrets in `.env.tpl`, an optional Y/N `sre-workstation` clone in `install.sh`,
+grouped and sorted tool lists, Left/Right arrows for the tree, and `lazygit`,
+`shfmt` and the `Tab g l` chord removed (`gopls` now via `go install`). The
+owner confirmed the arrow keys work and `bash install.sh --check` passed as a
+dry run; `--apply` and the `sre-workstation` clone prompt were not run. Follow the
 [release rules](../AGENTS.md#neovim-releases) for future publications.
 
 - **Approved:** documentation, [project switching](../nvim/behaviour.md#select-a-working-context),
