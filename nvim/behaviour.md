@@ -4,7 +4,7 @@ Use this page to review changes by outcome, not by plugin. See
 [architecture](architecture.md) for load order and verification boundaries.
 
 **Evidence:** static readings of the checkout and the upstream APIs it uses.
-**Runtime verified: none.** Scenarios require separate authorization and
+**Live Neovim verification: none.** Scenarios require separate authorization and
 disposable fixtures. Record results with versions and fixture details.
 
 **Intent:** only statements marked **Owner-approved** are requirements.
@@ -21,6 +21,8 @@ establish intent.
   startup. Reopening the dashboard should overlay the active workspace,
   not delete buffers. Keep Neovim's working directory aligned with project
   selection and explicit tree root changes.
+- **Owner-approved (2026-12-18):** keep the file explorer on the left.
+  See [tab bar alignment](#tab-bar).
 - **Implemented, not runtime verified:** [starter items](lua/plugins/core.lua#L8-L135)
   retain the curated entries and refresh the repository and `worktree__*`
   groups. [Open Dashboard](lua/plugins/core.lua#L238-L241) uses the same
@@ -84,6 +86,26 @@ establish intent.
   should include hidden or ignored files. **Check:** use two buffers in two
   tabs and a split; move focus, cycle each independently, pick a symbol and
   compare `/`, `f` and explicit jumps inside and outside the tree.
+
+### Tab bar
+
+- **Owner-approved (2026-12-18):** keep real tabs, align the bar above the
+  editor beside the left Explorer, and show file or terminal context without
+  changing [tab navigation](lua/config/mappings.lua#L68-L71).
+- **Implemented:** the [renderer](lua/utils/tabline.lua) leaves single-tab
+  visibility unchanged. Each numbered label represents a tab page. A second
+  visible file appears if it fits; `+N` counts other distinct visible files,
+  not the tree, floats, repeated splits or hidden buffers. `✎` marks changes.
+  Narrow layouts keep the current tab in view.
+- **Terminal:** `●` means the terminal has not reported exit, `×` means it
+  has. A recognized title is a hint, not proof of what process is running
+  or whether it is busy. Unrecognized titles show `Terminal`, never the
+  full title or arguments. No assistant is started or queried.
+- **Evidence:** synthetic LuaJIT fixtures exercised layout, escaping and
+  terminal state, not Neovim events or mouse delivery. **Check:** resize and
+  close the tree, focus a split then open the dashboard, edit a file, and
+  compare duplicate and distinct splits. Try `,k`, `,l`, tab clicks and a
+  terminal that exits. Check narrow screens and names containing `%`.
 
 ## Terminal and AI
 
@@ -151,7 +173,7 @@ establish intent.
   HTML, YAML and Markdown from its indent expression. It checks for a language
   but uses the filetype in parser lookups. [Options](lua/config/options.lua)
   set two-space exceptions and map MDX to Markdown; [filetype rules](lua/config/filetype.lua)
-  map River to HCL. [Folding UI](lua/plugins/ui.lua#L39-L101), LSP folding
+  map River to HCL. [Folding UI](lua/plugins/ui.lua#L10-L74), LSP folding
   capabilities and `zM`/`zR` mappings also participate.
 - **Unresolved:** which indentation exceptions and initial folds matter;
   effective provider when several apply. **Check:** compare Go, TSX, YAML,

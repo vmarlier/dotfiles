@@ -27,3 +27,4 @@ require('utils.index')
 require('config.index')
 
 require("utils.tab_title").setup()
+require("utils.tabline").setup()

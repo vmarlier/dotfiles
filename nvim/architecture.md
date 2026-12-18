@@ -26,13 +26,15 @@ notes in its output. Keep architecture here and decisions in `behaviour.md`.
    use filetypes. A top-level `require()` in mappings can load a deferred
    module such as which-key or Toolbox earlier than its trigger suggests.
 4. Back in `init.lua`, [iTerm title updates](lua/utils/tab_title.lua) are
-   registered for `VimEnter` and `DirChanged`.
+   registered for `VimEnter` and `DirChanged`. The [native tabline](lua/utils/tabline.lua)
+   is set after plugin setup; it is independent of the outer iTerm title.
 
 ## Trace a change across modules
 
 | Starting point | Follow through |
 | --- | --- |
 | Directory or tab changed | Directory startup and dashboard selection share the [project helper](lua/utils/project.lua). The [tree](lua/plugins/navigation.lua) follows `DirChanged`; its `.` and Backspace root actions request global `:cd`. Check [worktree creation](lua/utils/worktree.lua), [statusline](lua/plugins/lualine.lua), title events and [shell hooks](../zsh/.tab_title.zsh) together. |
+| Tab labels or alignment | [Tabline](lua/utils/tabline.lua) measures the current left tree and separator, then formats native `%nT` click regions. It uses theme highlights, optional devicons and visible windows, not the buffer list. Terminal names are allowlisted from `b:term_title`, which [Zsh](../zsh/.tab_title.zsh) or a program can change. `TermClose` marks exit. See the [tab contract](behaviour.md#tab-bar). |
 | A key does the wrong thing | Check mode and buffer first. The central mappings use which-key, but options disable arrows, completion owns menu input, the tree installs local overrides and Snacks adds a terminal-local mapping on `TermOpen`. |
 | A language behaves differently | [Coding](lua/plugins/coding.lua) shares a server table between Mason's LSP integration and native `vim.lsp.config`/`enable` with a legacy fallback. Dart is excluded from Mason provisioning, not LSP setup. Helm references the YAML server; SQL supplies its own attach callback. Completion advertises client capabilities including folding. |
 | A file opens or saves differently | Filetype detection spans options and `filetype.lua`. [Parser setup](lua/plugins/core.lua#L246-L383) combines the `nvim-treesitter` main branch, native highlighting and fold expressions. [UI](lua/plugins/ui.lua) also configures folding and pairing. On write, check both Conform and the separate whitespace autocmd. |
