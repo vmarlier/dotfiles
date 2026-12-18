@@ -46,6 +46,32 @@ queried all five targets from the served dashboard. Synthetic output counts
 of 42 and 30 and a simulated cost of $0.25 matched. The pilot used temporary
 storage and was removed before deployment.
 
+## Privacy check
+
+On 2026-12-18 an isolated copy of the collector and VictoriaMetrics used
+temporary storage and separate loopback ports. Three synthetic cumulative
+series survived. Exported data labels were limited to `run`, `model` and
+`type`. Test markers for email, user, host, repository, prompt, scope and
+exemplars were absent from the exported series and test service logs. The
+collector accepted a synthetic trace for discard and had no logs endpoint.
+The test project was removed. No real client session was used.
+
+**Limit:** this verifies filtering on the tested inputs, not anonymity.
+Custom `model` and `type` values survived verbatim. Never use internal project
+or customer names as model aliases. The collector receives data before
+filtering. [Claude Code](https://code.claude.com/docs/en/monitoring-usage)
+includes a persistent `user.id` and, when available, `user.email` even with
+session and account IDs disabled. Copilot CLI can send trace metadata.
+
+Before a real pilot, confirm the effective destination and headers in the
+actual launching shell and any managed policies. Check Claude's `/status`
+for an organization-selected destination. In Copilot CLI check for a file
+exporter, `telemetry.captureContent`, individual `telemetry.capture.*`
+overrides (including identity) and organization policy; the environment
+variable alone does not guarantee redaction. Do not export if the destination
+or content settings cannot be confirmed. The synthetic check did not verify
+client policies, error-path logging or OrbStack domain access.
+
 ## Local deployment
 
 The `harness-usage` project runs separately from the synthetic pilot. From
