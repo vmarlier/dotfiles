@@ -92,6 +92,12 @@ establish intent.
   visual and operator-pending modes without enabling search or character
   interception. [Tree attachment](lua/plugins/navigation.lua#L1-L16) adds
   Backspace, `.` and `?` over inherited defaults.
+- **Owner-approved (2026-12-18):** open and focus the tree with `<Left>` and
+  close it with `<Right>` in normal mode, like the Copilot CLI agents pane.
+  `Space e` is removed; the arrows replace it and cursor movement in normal
+  mode only (`h`/`l` are unaffected). **Check:** from an editor and from the
+  tree, press `<Left>` and `<Right>` with the tree open and closed, in a split,
+  and in a terminal buffer; confirm focus returns to the editor after closing.
 - **Unresolved:** which exact chords are essential and whether file search
   should include hidden or ignored files. **Check:** use two buffers in two
   tabs and a split; move focus, cycle each independently, pick a symbol and
@@ -131,8 +137,10 @@ establish intent.
   [TermOpen](lua/config/options.lua#L25-L32) requests insert mode and hides
   numbers and signs. [Alt+Space](lua/plugins/snacks.lua#L125-L134) calls
   `stopinsert` in each terminal buffer. Commit `3b1a90d` records a move to
-  terminal AI. [AI plugins](lua/plugins/ai.lua) are inactive, but normal and
-  visual mappings still reference their commands. [Shell aliases](../zsh/.zsh_aliases.zshrc)
+  terminal AI. [AI plugins](lua/plugins/ai.lua) are inactive and no AI chords
+  remain (owner removed the Copilot and Claude Code groups, 2026-12-18). The
+  buffer picker moved from `Tab b` to `,B`; `Tab l K` was a duplicate of
+  `Tab l t`. [Shell aliases](../zsh/.zsh_aliases.zshrc)
   distinguish a wrapped CLI from the [proxy route](../litellm/README.md).
 - **Verified (PTY):** `Tab t` reopened the same shell job. `Tab T` started
   a distinct job that survived `,k` and `,l`. Both accepted Alt-Space

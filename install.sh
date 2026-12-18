@@ -55,19 +55,22 @@ links() {
 }
 
 ASDF_PLUGINS=(
-    "firebase https://github.com/jthegedus/asdf-firebase.git"
-    "github-cli https://github.com/bartlomiejdanek/asdf-github-cli.git"
-    "helm-docs https://github.com/sudermanjr/asdf-helm-docs.git"
+    # Kubernetes
     "helm https://github.com/Antiarchitect/asdf-helm.git"
+    "helm-docs https://github.com/sudermanjr/asdf-helm-docs.git"
     "istioctl https://github.com/virtualstaticvoid/asdf-istioctl.git"
     "krew https://github.com/bjw-s/asdf-krew.git"
     "kubent https://github.com/virtualstaticvoid/asdf-kubent.git"
     "kubeseal https://github.com/stefansedich/asdf-kubeseal.git"
     "kustomize https://github.com/Banno/asdf-kustomize.git"
     "minikube https://github.com/alvarobp/asdf-minikube.git"
-    "ripgrep https://gitlab.com/wt0f/asdf-ripgrep.git"
-    "terraform-docs https://github.com/looztra/asdf-terraform-docs.git"
+    # Infrastructure as code
     "terraform https://github.com/Banno/asdf-hashicorp.git"
+    "terraform-docs https://github.com/looztra/asdf-terraform-docs.git"
+    # Development tools
+    "firebase https://github.com/jthegedus/asdf-firebase.git"
+    "github-cli https://github.com/bartlomiejdanek/asdf-github-cli.git"
+    "ripgrep https://gitlab.com/wt0f/asdf-ripgrep.git"
     "yarn https://github.com/twuni/asdf-yarn.git"
 )
 
@@ -99,12 +102,13 @@ plugins() {
 # Executables, not formula names. Brew Bundle and asdf own their installation.
 NVIM_MACOS=(cc make tar gzip unzip open pbcopy pbpaste zsh)
 NVIM_BREW=(
-    nvim git curl gtar tree-sitter node npm
-    jq lazygit go gopls gofmt goimports
-    basedpyright-langserver ruff terraform-ls tofu tofu-ls
-    flutter dart sql-formatter shfmt
+    # Core
+    curl git gtar jq lazygit node npm tree-sitter
+    # Languages and formatters
+    basedpyright-langserver dart flutter go gofmt goimports gopls
+    nvim ruff shfmt sql-formatter terraform-ls tofu tofu-ls
 )
-NVIM_ASDF=(rg helm terraform)
+NVIM_ASDF=(helm rg terraform)
 # Mason package:executable. ESLint and vtsls are workstation additions.
 NVIM_MASON=(
     bash-language-server:bash-language-server
@@ -185,7 +189,7 @@ for file in "$HOME/.env" "$keys"; do
     [[ ! -L "$file" && ( ! -e "$file" || -f "$file" ) ]] ||
         die "Expected a regular local file: ${file##*/}"
 done
-for tool in brew asdf kubectl starship uv tokview claude copilot codex orb; do
+for tool in asdf brew claude codex copilot kubectl orb starship tokview uv; do
     command -v "$tool" >/dev/null || echo "Not on PATH: $tool"
 done
 for plugin in zsh-autosuggestions zsh-syntax-highlighting; do

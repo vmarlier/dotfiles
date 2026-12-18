@@ -60,7 +60,10 @@ Keychain item, optional repository, or manual prerequisite must update
 [the workstation map](docs/workstation.md) in the same change. Validate with
 `bash -n install.sh` and, once authorized, `bash install.sh --check`. State
 what you could not verify. Optional private repositories, such as
-`sre-workstation`, stay behind an explicit Y/N prompt.
+`sre-workstation`, stay behind an explicit Y/N prompt. Keep every tool list
+(`brew/Brewfile`, `asdf/.tool-versions`, the arrays in `install.sh`) grouped by
+purpose (core, Git, languages, Neovim, Kubernetes, cloud and IaC, AI, apps) and
+sorted within each group.
 
 ## Neovim releases
 
