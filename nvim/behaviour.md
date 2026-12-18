@@ -3,9 +3,10 @@
 Use this page to review changes by outcome, not by plugin. See
 [architecture](architecture.md) for load order and verification boundaries.
 
-**Evidence:** static readings of the checkout and the upstream APIs it uses.
-**Live Neovim verification: none.** Scenarios require separate authorization and
-disposable fixtures. Record results with versions and fixture details.
+**Evidence:** configuration observations are static unless marked verified.
+The 2026-12-18 checks below used [isolated headless Neovim](architecture.md#isolated-run).
+They do not establish interactive UI behaviour. Further runtime checks require
+separate authorization and disposable fixtures.
 
 **Intent:** only statements marked **Owner-approved** are requirements.
 Preserve other workflows pending review. Record decisions and dates beside
@@ -23,7 +24,7 @@ establish intent.
   selection and explicit tree root changes.
 - **Owner-approved (2026-12-18):** keep the file explorer on the left.
   See [tab bar alignment](#tab-bar).
-- **Implemented, not runtime verified:** [starter items](lua/plugins/core.lua#L8-L135)
+- **Implemented:** [starter items](lua/plugins/core.lua#L8-L135)
   retain the curated entries and refresh the repository and `worktree__*`
   groups. [Open Dashboard](lua/plugins/core.lua#L238-L241) uses the same
   starter in a [floating window](lua/utils/project.lua). Esc or Ctrl-C
@@ -31,6 +32,10 @@ establish intent.
   or focuses the tree instead of toggling it. [Navigation](lua/plugins/navigation.lua)
   handles a single directory argument and limits lone-tree auto-quit to
   window closure, not initial entry.
+- **Verified:** a relative directory containing a space opened with the tree
+  visible and the correct working directory. Calling the overlay's Esc
+  callback returned to a modified buffer. Selecting another fixture project
+  preserved the draft; `.`, Backspace and `:cd` synchronized tree and directory.
 - **Scope:** `:pwd` is the editor directory, not the parent shell or an
   existing terminal job. The implementation retains global scope; tab-local
   projects and automatic tracking of external directory renames are not assumed.
@@ -131,35 +136,61 @@ establish intent.
 
 ## Language assistance
 
+- **Owner-approved (2026-12-18):** default to Terraform for unmarked `.tf`
+  files shared by Terraform and OpenTofu. Keep server selection and formatting
+  consistent. See [filetype routing](architecture.md#language-tools) for
+  how explicitly marked OpenTofu projects are distinguished.
 - **Candidate:** complete symbols and paths, expand snippets, and let Tab
   traverse a visible menu without stealing its normal fallback. Make errors
   conspicuous while keeping other diagnostics accessible on demand.
-- **Observed:** [completion and LSP](lua/plugins/coding.lua#L113-L202)
+- **Observed:** [completion and LSP](lua/plugins/coding.lua#L100-L224)
   configure native snippet expansion, Tab/Shift-Tab cycling, arrow selection
   and Enter replacement with selection enabled. [Options](lua/config/options.lua)
   also disable insert arrows, turn off virtual text, restrict signs and
   underlines to errors and open a non-focusing float on idle. [Mappings](lua/config/mappings.lua#L22-L35)
   distinguish current-buffer and unfiltered diagnostic lists. No separate
-  lint runner is declared; server analyses such as Go staticcheck are configured.
+  lint runner is declared; see [language tools](architecture.md#language-tools).
+  The statusline marks initializing clients with `...`, lists ready clients
+  for the current buffer and omits empty diagnostic counts.
+- **Verified:** Go, Markdown/MDX, YAML, Helm and Python fixtures attached
+  their expected servers. BasedPyright completed `str.upper` and reported a
+  type error; Ruff flagged an unused import. Help used `vimdoc` and a native
+  omnifunc without an LSP client. The completion menu and remote Flux schema
+  resolution were not exercised.
+- **Go regression check:** the prior indicator reported `No Active Lsp`
+  while `gopls` was initializing. Document symbols worked across two modules,
+  a split and a standalone file. Suppressing `FileType` separately reproduced
+  a missing attachment; re-entering the buffer now restores symbols without
+  replaying unrelated hooks or undoing a subsequent manual detach. These are
+  isolated reproductions, not a diagnosis of every interactive failure.
 - **Unresolved:** arrow precedence and Enter when nothing was explicitly
   selected. **Check:** with an attached Go server compare menu visible/hidden,
   snippet and path completion. Use errors and warnings in two files to
-  distinguish inline, idle, buffer and wider diagnostic views.
+  distinguish inline, idle, buffer and wider diagnostic views. Check a broken
+  Markdown link, a Helm template versus ordinary YAML, and a Python type
+  error alongside an unused import. Test Flux schema lookup only with
+  approval for network access.
 
 ## Formatting and save
 
 - **Candidate:** apply predictable language-specific edits on save. A second
   save should be stable; whitespace cleanup should preserve cursor and search.
-- **Observed:** [formatting](lua/plugins/coding.lua#L204-L229) requests LSP
+- **Observed:** [formatting](lua/plugins/coding.lua#L226-L253) requests LSP
   first, then `goimports` and `gofmt` for Go; LSP-first for Lua/JSON; and
-  dedicated Terraform, Dart and SQL formatters. `shfmt` has options but no
-  shell entry. [Filetype and write hooks](lua/config/options.lua#L33-L48)
-  use `terraform-vars` versus the formatter's `terraform_vars`. A separate
-  [cleanup function](lua/config/options.lua#L175-L182) trims trailing spaces
+  dedicated Terraform, OpenTofu, Dart and SQL formatters. Variable files
+  use the corresponding CLI's `fmt`; the save timeout is 2 seconds.
+  `shfmt` has options but no shell entry. A separate
+  [cleanup function](lua/config/options.lua#L167-L173) trims trailing spaces
   for selected extensions including shell and YAML, not every file.
-- **Unresolved:** required format-on-save languages, actual `.tfvars`
-  detection and what a missing or slow formatter should do. **Check:** inspect
-  filetype and write hooks; compare first and second saves of Go, `.tfvars`,
+- **Verified:** unmarked `.tf` and `.tfvars` used Terraform; `.tofu` and
+  OpenTofu-marked fixtures used OpenTofu. A nested `.terraform-version`
+  switched back. Each attached only its expected server. Go, Terraform,
+  OpenTofu and YAML whitespace fixtures changed on first write and were
+  stable on the second.
+- **Unresolved:** additional format-on-save languages and what a missing or
+  slow formatter should do. **Check:** inspect `:set ft?`, `:ConformInfo` and
+  write hooks; compare first and second saves of Go, `.tfvars` with and
+  without `.opentofu-version`, `.tofu`,
   YAML, shell and an untargeted file. Check imports, whitespace, cursor,
   search register and missing-tool feedback separately.
 
@@ -168,12 +199,13 @@ establish intent.
 - **Candidate:** maintain language-aware highlighting and folds without
   overriding useful language-specific indentation. Keep fold controls usable
   when parser and language-server support differ.
-- **Observed:** [parser logic](lua/plugins/core.lua#L246-L383) skips special
+- **Observed:** [parser logic](lua/plugins/core.lua#L246-L341) skips special
   buffers, chooses indent folding for React filetypes and excludes Python,
-  HTML, YAML and Markdown from its indent expression. It checks for a language
-  but uses the filetype in parser lookups. [Options](lua/config/options.lua)
-  set two-space exceptions and map MDX to Markdown; [filetype rules](lua/config/filetype.lua)
-  map River to HCL. [Folding UI](lua/plugins/ui.lua#L10-L74), LSP folding
+  HTML, YAML and Markdown from its indent expression. Parser aliases apply
+  to compound YAML types, Terraform variables and OpenTofu. Existing parsers
+  work independently of the install CLI. [Options](lua/config/options.lua)
+  set two-space exceptions; [filetype rules](lua/config/filetype.lua)
+  map MDX to Markdown and River to HCL. [Folding UI](lua/plugins/ui.lua#L10-L74), LSP folding
   capabilities and `zM`/`zR` mappings also participate.
 - **Unresolved:** which indentation exceptions and initial folds matter;
   effective provider when several apply. **Check:** compare Go, TSX, YAML,

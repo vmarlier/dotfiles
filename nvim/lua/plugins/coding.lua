@@ -3,6 +3,8 @@
 -----------------------------------
 -- Coding related (LSPs, Formatters, Diagnostics)
 
+local kubernetes_schemas = vim.env.NVIM_K8S_SCHEMAS == "1"
+
 -- Centralized server configuration
 local servers = {
   gopls = {
@@ -56,7 +58,23 @@ local servers = {
   jsonls = {},
   lua_ls = {},
   terraformls = {},
-  yamlls = {},
+  yamlls = {
+    settings = {
+      yaml = {
+        validate = true,
+        completion = true,
+        hover = true,
+        -- Kubernetes and CRD resolution can fetch remote schemas.
+        kubernetesCRDStore = { enable = kubernetes_schemas },
+        schemas = kubernetes_schemas and {
+          kubernetes = {
+            "**/*.k8s.yaml", "**/*.k8s.yml", "**/*.flux.yaml", "**/*.flux.yml",
+            "**/gotk-components.yaml", "**/gotk-sync.yaml",
+          },
+        } or nil,
+      },
+    },
+  },
   dockerls = {},
   marksman = {},
   -- prop tech project
@@ -79,40 +97,70 @@ local servers = {
   },
 }
 
-return {
-  { -- Mason ecosystem: package manager + lspconfig integration
-    "williamboman/mason.nvim",
-    dependencies = {
-      "williamboman/mason-lspconfig.nvim",
-    },
-    opts = {
-      ensure_installed = {
-        "goimports",
-        "shfmt",
-        -- prop tech project
-        "sql-formatter", -- New: Formatter for Ledger SQL
-      },
-    },
-    config = function(_, opts)
-      require("mason").setup(opts)
+local function setup_servers()
+  local capabilities = require("cmp_nvim_lsp").default_capabilities()
+  capabilities.textDocument.foldingRange = { dynamicRegistration = false, lineFoldingOnly = true }
+  vim.lsp.config("*", { capabilities = capabilities })
 
-      -- Filter out servers that Mason doesn't manage (like dartls)
-      local mason_managed_servers = {}
-      for server_name, _ in pairs(servers) do
-        if server_name ~= "dartls" then
-          table.insert(mason_managed_servers, server_name)
+  -- Mason activates its installed servers, including extra ones installed by hand.
+  local managed, manual = {}, { "pyright", "basedpyright", "ruff", "tofu_ls" }
+  local external = { gopls = "gopls", terraformls = "terraform-ls" }
+  for name, config in pairs(servers) do
+    vim.lsp.config(name, config)
+    if name == "dartls" or (external[name] and vim.fn.executable(external[name]) == 1) then
+      table.insert(manual, name)
+      vim.lsp.enable(name)
+    else
+      table.insert(managed, name)
+    end
+  end
+
+  -- Optional tools are never added to Mason's automatic install list.
+  if vim.fn.executable("basedpyright-langserver") == 1 then
+    vim.lsp.enable("basedpyright")
+  elseif vim.fn.executable("pyright-langserver") == 1 then
+    vim.lsp.enable("pyright")
+  end
+  if vim.fn.executable("ruff") == 1 then
+    vim.lsp.enable("ruff")
+  end
+  if vim.fn.executable("tofu-ls") == 1 then
+    -- Upstream also claims Terraform files. Never attach both servers.
+    vim.lsp.config("tofu_ls", { filetypes = { "opentofu", "opentofu-vars" } })
+    vim.lsp.enable("tofu_ls")
+  end
+  require("mason-lspconfig").setup({
+    ensure_installed = managed,
+    automatic_enable = { exclude = manual },
+  })
+
+  -- A buffer can acquire its filetype with autocommands suppressed.
+  -- Replay only native LSP activation, never a user's later stop/detach.
+  vim.api.nvim_create_autocmd({ "FileType", "BufEnter" }, {
+    group = vim.api.nvim_create_augroup("dotfiles_lsp_activation", { clear = true }),
+    callback = function(ev)
+      local bo, state = vim.bo[ev.buf], vim.b[ev.buf]
+      if bo.buftype ~= "" or bo.filetype == "" then return end
+      if state.dotfiles_lsp_filetype == bo.filetype then return end
+      if ev.event == "BufEnter" then
+        if not bo.buflisted or vim.api.nvim_buf_get_name(ev.buf) == "" then return end
+        if vim.fn.exists("#nvim.lsp.enable#FileType") == 1 then
+          vim.api.nvim_exec_autocmds("FileType", {
+            group = "nvim.lsp.enable", buffer = ev.buf, modeline = false,
+          })
         end
       end
-
-      require("mason-lspconfig").setup({
-        ensure_installed = mason_managed_servers,
-      })
+      state.dotfiles_lsp_filetype = bo.filetype
     end,
-  },
+  })
+end
 
+return {
   { -- LSP + Completion setup
     "neovim/nvim-lspconfig",
     dependencies = {
+      { "williamboman/mason.nvim", opts = { PATH = "append" } },
+      "williamboman/mason-lspconfig.nvim",
       "hrsh7th/nvim-cmp",
       "hrsh7th/cmp-nvim-lsp",
       "hrsh7th/cmp-path",
@@ -168,33 +216,7 @@ return {
           { name = 'path' },
         },
       }
-      cmp.visible_docs()
-
-      -- LSP setup
-      local on_attach = function(client, bufnr)
-        vim.bo[bufnr].omnifunc = "v:lua.vim.lsp.omnifunc"
-      end
-
-      local capabilities = require("cmp_nvim_lsp").default_capabilities()
-      capabilities.textDocument.foldingRange = {
-        dynamicRegistration = false,
-        lineFoldingOnly = true
-      }
-
-      -- Configure servers
-      for server_name, config in pairs(servers) do
-        local server_config = vim.tbl_deep_extend("force", {
-          on_attach = on_attach,
-          capabilities = capabilities,
-        }, config)
-
-        if vim.lsp.config and vim.lsp.enable then
-          vim.lsp.config[server_name] = server_config
-          vim.lsp.enable(server_name)
-        else
-          require("lspconfig")[server_name].setup(server_config)
-        end
-      end
+      setup_servers()
 
       vim.hl.priorities.semantic_tokens = 95
       vim.lsp.log.set_level("OFF")
@@ -208,7 +230,9 @@ return {
         go                 = { "goimports", lsp_format = "first", "gofmt" },
         terraform          = { "terraform_fmt" },
         tf                 = { "terraform_fmt" },
-        ["terraform_vars"] = { "terraform_fmt" },
+        ["terraform-vars"] = { "terraform_fmt" },
+        opentofu           = { "tofu_fmt" },
+        ["opentofu-vars"]  = { "tofu_fmt" },
         lua                = { lsp_format = "first" },
         json               = { lsp_format = "first" },
         -- prop tech project
@@ -223,7 +247,7 @@ return {
         }
       },
       format_on_save = {
-        timeout = 2000
+        timeout_ms = 2000
       },
     },
   },

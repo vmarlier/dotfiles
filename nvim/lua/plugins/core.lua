@@ -250,81 +250,39 @@ return {
     lazy = false,        -- Don't lazy-load (required by new branch)
 
     init = function()
-      -- Setup automatic parser installation and Tree-sitter highlighting
-      local function highlight(bufnr, lang)
-        -- Load the parser for this language
-        if not vim.treesitter.language.add(lang) then
-          vim.notify(
-            string.format("Treesitter cannot load parser for language: %s", lang),
-            vim.log.levels.INFO,
-            { title = "Treesitter" }
-          )
-          return
-        end
-        -- Start Tree-sitter highlighting for this buffer
-        vim.treesitter.start(bufnr)
-      end
-
-      -- Main autocmd that handles Tree-sitter setup for each file
       vim.api.nvim_create_autocmd("FileType", {
         callback = function(args)
-          local ft = vim.bo.filetype
-          local bt = vim.bo.buftype
           local buf = args.buf
+          local ft = vim.bo[buf].filetype
+          if vim.bo[buf].buftype ~= "" then return end
+          local lang = vim.treesitter.language.get_lang(ft)
+          if not lang then return end
 
-          -- Skip special buffers
-          if bt ~= "" then
-            return
-          end
-
-          local ok, treesitter = pcall(require, "nvim-treesitter")
-          if not ok then
-            return
-          end
-
-          -- Configure folding using Tree-sitter
-          if ft == "javascriptreact" or ft == "typescriptreact" then
-            vim.opt_local.foldmethod = "indent"
-          else
-            vim.opt_local.foldmethod = "expr"
-            vim.opt_local.foldexpr = "v:lua.vim.treesitter.foldexpr()"
-          end
-
-          -- Refresh folds after setup
-          vim.schedule(function()
-            if vim.fn.mode() ~= "t" then
-              vim.cmd("silent! normal! zx")
+          local function start()
+            vim.treesitter.start(buf, lang)
+            if not vim.list_contains({ "python", "html", "yaml", "markdown" }, lang) then
+              vim.bo[buf].indentexpr = "v:lua.require('nvim-treesitter').indentexpr()"
             end
-          end)
-
-          -- Configure indentation (skip problematic languages)
-          if not vim.tbl_contains({ "python", "html", "yaml", "markdown" }, ft) then
-            vim.bo.indentexpr = "v:lua.require('nvim-treesitter').indentexpr()"
+            for _, win in ipairs(vim.fn.win_findbuf(buf)) do
+              if ft == "javascriptreact" or ft == "typescriptreact" then
+                vim.wo[win][0].foldmethod = "indent"
+              else
+                vim.wo[win][0].foldmethod = "expr"
+                vim.wo[win][0].foldexpr = "v:lua.vim.treesitter.foldexpr()"
+              end
+            end
           end
 
-          -- Ensure tree-sitter CLI is available
-          if vim.fn.executable("tree-sitter") ~= 1 then
-            vim.api.nvim_echo({
-              {
-                "tree-sitter CLI not found. Parsers cannot be installed.",
-                "ErrorMsg",
-              },
-            }, true, {})
-            return false
-          end
-
-          -- Get the Tree-sitter language for this filetype
-          if not vim.treesitter.language.get_lang(ft) then
-            return
-          end
-
-          -- Install parser if not already installed, then start highlighting
-          if vim.list_contains(treesitter.get_installed(), ft) then
-            highlight(buf, ft)
-          elseif vim.list_contains(treesitter.get_available(), ft) then
-            treesitter.install(ft):await(function()
-              highlight(buf, ft)
-            end)
+          -- Bundled and already installed parsers don't need the CLI.
+          if vim.treesitter.language.add(lang) then
+            start()
+          elseif vim.fn.executable("tree-sitter") == 1 then
+            local treesitter = require("nvim-treesitter")
+            if not vim.list_contains(treesitter.get_available(), lang) then return end
+            treesitter.install(lang):await(vim.schedule_wrap(function(err)
+              if err or not vim.api.nvim_buf_is_loaded(buf) or vim.bo[buf].filetype ~= ft then return end
+              if vim.treesitter.language.add(lang) then start() end
+            end))
           end
         end,
       })

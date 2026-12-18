@@ -28,10 +28,9 @@ return {
         git                = {
           enable = false,
         },
-        -- disables netrw completely
+        -- With netrw disabled, there is no FileExplorer group to hijack.
         disable_netrw      = true,
-        -- hijack netrw window on startup
-        hijack_netrw       = true,
+        hijack_netrw       = false,
         -- opens the tree when changing/opening a new tab if the tree wasn't previously opened
         open_on_tab        = false,
         -- hijacks new directory buffers when they are opened.

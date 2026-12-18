@@ -32,11 +32,9 @@ utils.au.nvim_create_augroups({ -- Create autocommand groups
   },
   -- Text, tab and indent related autocommands
   TextTabIndent = {
-    { "FileType", "yaml",           "setlocal ts=2 sts=2 sw=2 expandtab" },
-    { "FileType", "lua",            "setlocal ts=2 sts=2 sw=2 expandtab" },
-    { "FileType", "terraform",      "setlocal ts=2 sts=2 sw=2 expandtab" },
-    { "FileType", "terraform-vars", "setlocal ts=2 sts=2 sw=2 expandtab" },
-    { "FileType", "tf",             "setlocal ts=2 sts=2 sw=2 expandtab" },
+    { "FileType", { "yaml", "yaml.*", "helm", "lua" }, "setlocal ts=2 sts=2 sw=2 expandtab" },
+    { "FileType", { "terraform", "terraform-vars", "tf", "opentofu", "opentofu-vars" },
+      "setlocal ts=2 sts=2 sw=2 expandtab" },
   },
   -- Return to the last edit position when opening files
   LastEditPosition = {
@@ -70,12 +68,6 @@ filetype indent on
 vim.cmd('let g:loaded_node_provider=0')    -- deactivate node provider (avoid errors on :checkhealth)
 vim.cmd('let g:loaded_perl_provider=0')    -- deactivate perl provider (avoid errors on :checkhealth)
 vim.cmd('let g:loaded_python3_provider=0') -- deactivate perl provider (avoid errors on :checkhealth)
-
-vim.filetype.add({
-  extension = {
-    mdx = "markdown",
-  }
-})
 
 ------------------------
 -- VIM user interface --

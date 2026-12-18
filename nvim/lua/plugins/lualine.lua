@@ -109,39 +109,26 @@ return {
       end
 
       local function lspdiag()
-        if not rawget(vim, "lsp") then
-          return " 󰅚 0  0"
+        if vim.o.columns <= 140 then return "" end
+        local counts = vim.diagnostic.count(stbufnr())
+        local severity = vim.diagnostic.severity
+        local parts = {}
+        for _, item in ipairs({ { severity.ERROR, "󰅚" }, { severity.WARN, "" },
+          { severity.HINT, "󰛩" }, { severity.INFO, "" } }) do
+          local count = counts[item[1]] or 0
+          if count > 0 then parts[#parts + 1] = item[2] .. " " .. count end
         end
-
-        local errors = #vim.diagnostic.get(stbufnr(), { severity = vim.diagnostic.severity.ERROR })
-        local warnings = #vim.diagnostic.get(stbufnr(), { severity = vim.diagnostic.severity.WARN })
-        local hints = #vim.diagnostic.get(stbufnr(), { severity = vim.diagnostic.severity.HINT })
-        local info = #vim.diagnostic.get(stbufnr(), { severity = vim.diagnostic.severity.INFO })
-
-        errors = (errors and errors > 0) and ("󰅚 " .. errors .. " ") or "󰅚 0 "
-        warnings = (warnings and warnings > 0) and (" " .. warnings .. " ") or " 0 "
-        hints = (hints and hints > 0) and ("󰛩 " .. hints .. " ") or ""
-        info = (info and info > 0) and (" " .. info .. " ") or ""
-
-        return vim.o.columns > 140 and errors .. warnings .. hints .. info or ""
+        return table.concat(parts, " ")
       end
 
       local function lsp()
-        local msg = ' LSP: No Active Lsp'
-        local buf_ft = vim.api.nvim_buf_get_option(0, 'filetype')
-        local clients = vim.lsp.get_clients({
-          bufnr = 0
-        })
-        if next(clients) == nil then
-          return msg
+        local names = {}
+        -- Neovim normally hides clients until the initialize response arrives.
+        for _, client in ipairs(vim.lsp.get_clients({ bufnr = stbufnr(), _uninitialized = true })) do
+          names[#names + 1] = client.name .. (client.initialized and "" or "...")
         end
-        for _, client in ipairs(clients) do
-          local filetypes = client.config.filetypes
-          if filetypes and vim.fn.index(filetypes, buf_ft) ~= -1 then
-            return " LSP: " .. client.name
-          end
-        end
-        return msg
+        table.sort(names)
+        return #names > 0 and " " .. table.concat(names, " + ") or ""
       end
 
       local function cwd()
@@ -205,6 +192,12 @@ return {
     config = function(_, config)
       local lualine = require("lualine")
       lualine.setup(config)
+      vim.api.nvim_create_autocmd({ "LspAttach", "LspDetach" }, {
+        group = vim.api.nvim_create_augroup("dotfiles_lsp_status", { clear = true }),
+        callback = function()
+          lualine.refresh({ place = { "statusline" } })
+        end,
+      })
     end
   },
 }

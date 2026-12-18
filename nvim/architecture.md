@@ -37,9 +37,50 @@ notes in its output. Keep architecture here and decisions in `behaviour.md`.
 | Directory or tab changed | Directory startup and dashboard selection share the [project helper](lua/utils/project.lua). The [tree](lua/plugins/navigation.lua) follows `DirChanged`; its `.` and Backspace root actions request global `:cd`. Check [worktree creation](lua/utils/worktree.lua), [statusline](lua/plugins/lualine.lua), title events and [shell hooks](../zsh/.tab_title.zsh) together. |
 | Tab labels or alignment | [Tabline](lua/utils/tabline.lua) measures the current left tree and separator, then formats native `%nT` click regions. It uses theme highlights, optional devicons and visible windows, not the buffer list. Terminal names are allowlisted from `b:term_title`, which [Zsh](../zsh/.tab_title.zsh) or a program can change. `TermClose` marks exit. See the [tab contract](behaviour.md#tab-bar). |
 | A key does the wrong thing | Check mode and buffer first. The central mappings use which-key, but options disable arrows, completion owns menu input, the tree installs local overrides and Snacks adds a terminal-local mapping on `TermOpen`. |
-| A language behaves differently | [Coding](lua/plugins/coding.lua) shares a server table between Mason's LSP integration and native `vim.lsp.config`/`enable` with a legacy fallback. Dart is excluded from Mason provisioning, not LSP setup. Helm references the YAML server; SQL supplies its own attach callback. Completion advertises client capabilities including folding. |
-| A file opens or saves differently | Filetype detection spans options and `filetype.lua`. [Parser setup](lua/plugins/core.lua#L246-L383) combines the `nvim-treesitter` main branch, native highlighting and fold expressions. [UI](lua/plugins/ui.lua) also configures folding and pairing. On write, check both Conform and the separate whitespace autocmd. |
+| A language behaves differently | Trace [filetype detection](lua/config/filetype.lua), [server activation](lua/plugins/coding.lua#L100-L156) and [completion](lua/plugins/coding.lua#L159-L224). See [language tools](#language-tools) before adding a server. |
+| A file opens or saves differently | [Parser setup](lua/plugins/core.lua#L246-L341) resolves the parser language before highlighting, indentation and folding. [UI](lua/plugins/ui.lua) also configures folding and pairing. On write, check both Conform and the separate whitespace autocmd. |
 | Indicators disagree | [Git integration](lua/plugins/git.lua) and diagnostics feed the statusline, which hides some data at narrower widths. The tree has separate Git and severity settings. [AI specs](lua/plugins/ai.lua) currently return an empty table despite command mappings. |
+
+## Language tools
+
+Neovim 0.12 merges shared completion and folding capabilities with
+`nvim-lspconfig` defaults. Let servers keep their own attach hooks;
+Neovim supplies LSP omnifunc when appropriate. Mason appends its binaries
+to `PATH`. Mason-lspconfig provisions and enables managed servers, including
+activation of manually installed extras. Native activation handles Dart,
+available `gopls` and `terraform-ls`, and the Python and OpenTofu tools below.
+The [Brewfile](../brew/Brewfile) supplies BasedPyright, Ruff and `tofu-ls`;
+Neovim checks for their executables at startup rather than installing them.
+
+**Intermittent LSP status:** Neovim normally hides initializing clients.
+The [statusline](lua/plugins/lualine.lua) includes them with `...` and queues
+a refresh on attach/detach. If a listed file enters with a filetype that
+missed `FileType`, [activation](lua/plugins/coding.lua#L137-L155) runs only
+Neovim's LSP handler once for that type, not every filetype hook. Recheck
+the `nvim.lsp.enable` group and `_uninitialized` filter on Neovim upgrades:
+both are implementation details of 0.12. For persistent failures, check
+`:setlocal ft? bt?` and `:checkhealth vim.lsp` in the affected buffer.
+
+| Workflow | Source of assistance and limits |
+| --- | --- |
+| Go | `gopls` provides completion and analysis including Staticcheck. The [save chain](behaviour.md#formatting-and-save) also needs `goimports` and Go's `gofmt`. No separate golangci-lint job runs on save. |
+| Markdown and Help | Marksman handles Markdown, including MDX mapped to Markdown. Native help uses `vimdoc`, command-line tag completion (`:help` then a prefix and Tab) and `Ctrl-X Ctrl-O` when editing help files, not a language server. |
+| YAML, Flux and Helm | `yamlls` handles YAML; `helm_ls` uses `yaml-language-server` for charts. `NVIM_K8S_SCHEMAS=1 nvim` enables [Kubernetes associations](https://github.com/redhat-developer/yaml-language-server#kubernetes-schemas) for `*.k8s.{yaml,yml}`, `*.flux.{yaml,yml}` and `gotk-{sync,components}.yaml`, plus remote CRD lookup. Coverage depends on the server and catalog. Schema validation does not test Flux reconciliation. |
+| Terraform and OpenTofu | [Filetype routing](lua/config/filetype.lua) selects both the server (`terraformls` or `tofu_ls`) and the corresponding `fmt` command. JSON variants retain JSON handling. |
+| Python | BasedPyright handles types and completion, with Pyright as a fallback. `ruff server` supplies lint diagnostics and code actions. No Python formatter or automatic Ruff fixes are configured on save. The disabled Python *provider* does not disable external LSP servers. |
+
+**Shared infrastructure files:** `.tofu` always selects OpenTofu. For `.tf`
+and `.tfvars`, search upward from the file to the first directory containing
+`.opentofu-version`, `.terraform-version` or `.git`. Select OpenTofu if that
+directory contains `.opentofu-version`, otherwise Terraform (also the default
+without markers). This is an editor heuristic, not a CLI rule. Both tools
+read `.tf`; a sibling `.tofu` file does not change the selection. In a
+dual-target module, [OpenTofu prefers a same-named `.tofu` file](https://opentofu.org/docs/language/files/#extension-precedence)
+over its `.tf` counterpart.
+
+The Kubernetes switch is not an offline mode. General YAML SchemaStore
+defaults and project schema modelines can still request remote schemas.
+For other filenames, a modeline can point to a local schema.
 
 ## Workstation restore
 
@@ -92,6 +133,21 @@ measurements under the same versions and cache conditions. Separate empty
 startup, opening a representative file and first use. Directory scans, early
 imports, parser setup and statusline diagnostic queries are hypotheses, not
 measured bottlenecks.
+
+### Isolated run
+
+On 2026-12-18, Neovim 0.12.2 ran headlessly on macOS with a temporary
+HOME/XDG profile, synthetic files, existing plugins and parsers, and real
+local language servers. The sandbox blocked network and writes outside
+the fixture. The copied configuration disabled downloads, update checks,
+registry refresh and YAML SchemaStore. Results are recorded with the
+[behaviours](behaviour.md), not as a clean-install or interactive test.
+
+Relevant revisions: nvim-tree `d0b8d652`, nvim-lspconfig `6b6f65de`,
+nvim-treesitter `194492ac`, Conform `d016443b`, Mason `2a6940af`, nvim-cmp
+`fe29aba4`. With netrw disabled, also hijacking it left `E216` in
+`v:errmsg` while clearing a nonexistent `FileExplorer` group. Disabling
+that redundant hook cleared the error on both file and directory startup.
 
 ## UI review proposals (not approved)
 
