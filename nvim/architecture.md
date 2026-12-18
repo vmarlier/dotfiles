@@ -11,8 +11,9 @@ notes in its output. Keep architecture here and decisions in `behaviour.md`.
 
 ## Follow startup in order
 
-1. [init.lua](init.lua) clones lazy.nvim stable if absent, prepends its
-   runtime path, sets `,` as leader and disables external language providers.
+1. [init.lua](init.lua) uses the [shared bootstrap](lua/config/bootstrap.lua)
+   to clone lazy.nvim stable if absent and prepend its runtime path. It
+   sets `,` as leader and disables external language providers.
    Disabling the Node provider is distinct from using Node-based tools.
 2. [Utilities](lua/utils/index.lua) expose [autocommand groups](lua/utils/au.lua),
    path expansion and worktree helpers. [Configuration](lua/config/index.lua)
@@ -39,6 +40,29 @@ notes in its output. Keep architecture here and decisions in `behaviour.md`.
 | A language behaves differently | [Coding](lua/plugins/coding.lua) shares a server table between Mason's LSP integration and native `vim.lsp.config`/`enable` with a legacy fallback. Dart is excluded from Mason provisioning, not LSP setup. Helm references the YAML server; SQL supplies its own attach callback. Completion advertises client capabilities including folding. |
 | A file opens or saves differently | Filetype detection spans options and `filetype.lua`. [Parser setup](lua/plugins/core.lua#L246-L383) combines the `nvim-treesitter` main branch, native highlighting and fold expressions. [UI](lua/plugins/ui.lua) also configures folding and pairing. On write, check both Conform and the separate whitespace autocmd. |
 | Indicators disagree | [Git integration](lua/plugins/git.lua) and diagnostics feed the statusline, which hides some data at narrower widths. The tree has separate Git and severity settings. [AI specs](lua/plugins/ai.lua) currently return an empty table despite command mappings. |
+
+## Workstation restore
+
+[install.sh](../install.sh) groups executable requirements by provider
+(`NVIM_MACOS`, `NVIM_BREW`, `NVIM_ASDF`) and names each `NVIM_MASON`
+package and binary. Keep those checks aligned with [Brew](../brew/Brewfile),
+[asdf](../asdf/.tool-versions) and [server selection](lua/plugins/coding.lua).
+`rg` covers picker search without `fd`; Flutter supplies `dart`, Go supplies
+`gofmt`, and the Command Line Tools provide the compiler and `make`.
+Installing `shfmt` does not enable shell formatting on save.
+
+After the links and toolchains exist, `--apply` runs [install.lua](install.lua)
+via `nvim -l`, not the interactive `init.lua`. It reads the [plugin specs](lua/plugins/),
+lets lazy.nvim install missing plugins and run native builds, then loads
+Mason and Tree-sitter. Mason restores missing servers, including the
+workstation's ESLint and vtsls extras. The installer waits for the
+[configured parsers](lua/plugins/core.lua) plus Python, then checks that
+they load. It does not run `Lazy sync`, `TSUpdate` or the dashboard.
+
+Additional filetypes can still install parsers on demand. Kulala can fetch
+its backend and HTTP grammar on first use; licensing and project-specific
+dependencies (such as ESLint rules and Python environments) remain separate.
+Disabled AI plugins and language providers are not restore requirements.
 
 ## Verification boundaries
 

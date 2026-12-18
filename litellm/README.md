@@ -35,9 +35,8 @@ restore below.
 ## Prerequisites
 
 - [OrbStack](https://orbstack.dev/) installed and running (provides the
-  Docker engine — no separate Docker Desktop needed). Installed via
-  `brew install --cask orbstack` on this machine (not yet tracked in
-  `brew/Brewfile`).
+  Docker engine — no separate Docker Desktop needed). The
+  [Brewfile](../brew/Brewfile) declares the cask; starting it is separate.
 - A GitHub Copilot subscription/seat.
 
 ## Running it
@@ -164,7 +163,8 @@ local-only and are never committed:
   token. Regenerated via device-code login (see below) if lost. **Never**
   commit this anywhere, public or private.
 
-On a fresh machine: `install.sh` clones this repo, symlinks
+On a fresh machine: after [cloning this repo](../README.md#workstation-bootstrap),
+`bash install.sh --apply` symlinks
 `~/Git/$USER/dotfiles/litellm` to `~/.litellm`, and generates a fresh
 `litellm-keys.env`. Then `cd ~/.litellm && docker compose up -d` and
 re-authenticate with Copilot on first request.

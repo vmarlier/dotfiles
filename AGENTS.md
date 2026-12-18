@@ -11,11 +11,14 @@ Do not install these project instructions globally.
   then check `git status --short --branch`, the current revision and relevant
   diffs, including untracked work. Confirm scope before continuing.
 - Installation, package ownership, shell or machine boundaries:
-  [workstation map](docs/workstation.md).
+  [workstation map](docs/workstation.md#what-owns-what). Follow its
+  [Brew-first rule](docs/workstation.md#package-ownership) for overlaps.
 - Editor changes: start with the affected [behaviour](nvim/behaviour.md),
   then trace its [implementation and checks](nvim/architecture.md).
-- Proxy operations: [LiteLLM runbook](litellm/README.md). For the bootstrap
-  overview see the [human entry point](README.md).
+- Proxy operations: [LiteLLM runbook](litellm/README.md).
+- Keep small or manual areas in the workstation map. Add a local runbook
+  only for a distinct workflow; link it from the map and
+  [human entry point](README.md) instead of repeating instructions.
 
 ## Change boundaries
 

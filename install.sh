@@ -1,154 +1,222 @@
 #!/bin/bash
 
-# 0. Check for GitHub SSH keys
-if [ ! -f "$HOME/.ssh/github/id_ed25519" ]; then
-    echo "❌ GitHub SSH key not found at ~/.ssh/github/id_ed25519"
-    echo "Please generate a new SSH key and add it to your GitHub account before continuing."
-    echo "Instructions: https://docs.github.com/en/authentication/connecting-to-github-with-ssh/generating-a-new-ssh-key-and-adding-it-to-the-ssh-agent"
-    echo "Once added, re-run this script."
-    exit 1
-fi
+set -euo pipefail
 
-# 1. Ask for sudo upfront and keep the keep-alive alive
-sudo -v
-while true; do sudo -n true; sleep 60; kill -0 "$$" || exit; done 2>/dev/null &
+mode=${1:---check}
+case "$mode" in
+    --check|--apply) ;;
+    *) echo "Usage: bash install.sh [--check|--apply]" >&2; exit 2 ;;
+esac
+[[ $# -le 1 ]] || exit 2
 
-echo "Starting installation..."
+root="${HOME:?}/Git/${USER:?}"
+repo="$root/dotfiles"
+backups="$root/backups"
+custom="${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}/plugins"
+keys="$repo/litellm/litellm-keys.env"
 
-# 2. Setup Directory Structure & Clone Repositories
-# We do this first so we have access to the Brewfile and .tool-versions
-mkdir -p ~/Git/$USER
+die() { echo "Error: $*" >&2; exit 1; }
 
-if [ ! -d "$HOME/Git/$USER/dotfiles" ]; then
-    echo "Cloning dotfiles..."
-    git clone https://github.com/vmarlier/dotfiles.git ~/Git/$USER/dotfiles
-else
-    echo "Dotfiles already exist, pulling latest changes..."
-    cd ~/Git/$USER/dotfiles && git pull && cd -
-fi
+[[ $OSTYPE == darwin* ]] || die "This bootstrap targets macOS."
+[[ -f "$repo/install.sh" && "$0" -ef "$repo/install.sh" ]] ||
+    die "Run the reviewed checkout at ~/Git/$USER/dotfiles/install.sh (see README.md)."
 
-if [ ! -d "$HOME/Git/$USER/backups" ]; then
-    echo "Cloning backups (private repo)..."
-    git clone git@github.com:vmarlier/backups.git ~/Git/$USER/backups
-else
-    echo "Backups already exist, pulling latest changes..."
-    cd ~/Git/$USER/backups && git pull && cd -
-fi
-
-# 3. Setup Homebrew
-if ! command -v brew &> /dev/null; then
-    echo "Installing Homebrew..."
-    /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-
-    # Add brew to path for the current session depending on architecture
-    if [[ $(uname -m) == 'arm64' ]]; then
-        eval "$(/opt/homebrew/bin/brew shellenv)"
+link_config() {
+    local src=$1 dest=$2
+    if [[ ( $phase == install || "$src" == "$repo/"* ) && ! -e "$src" ]]; then
+        die "Missing source for ~/${dest#"$HOME"/}"
+    elif [[ -L "$dest" && ( "$(readlink "$dest")" == "$src" || "$dest" -ef "$src" ) ]]; then
+        return 0
+    elif [[ -e "$dest" || -L "$dest" ]]; then
+        die "Conflicting destination: ~/${dest#"$HOME"/}. Move it aside manually after review."
+    elif [[ $phase == inspect ]]; then
+        echo "Would link: ~/${dest#"$HOME"/}"
     else
-        eval "$(/usr/local/bin/brew shellenv)"
+        ln -s "$src" "$dest"
     fi
-fi
+}
 
-# 4. Setup Oh My Zsh (Unattended)
-if [ ! -d "$HOME/.oh-my-zsh" ]; then
-    echo "Installing Oh My Zsh..."
-    sh -c "$(curl -fsSL https://raw.github.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" "" --unattended
-fi
+links() {
+    local phase=$1
+    link_config "$repo/nvim" "$HOME/.config/nvim"
+    link_config "$repo/zsh/.zshrc" "$HOME/.zshrc"
+    link_config "$repo/zsh/.zsh_aliases.zshrc" "$HOME/.zsh_aliases.zshrc"
+    link_config "$repo/zsh/.zsh_export.zshrc" "$HOME/.zsh_export.zshrc"
+    link_config "$repo/asdf/.tool-versions" "$HOME/.tool-versions"
+    link_config "$repo/zsh/starship.toml" "$HOME/.config/starship.toml"
+    link_config "$repo/brew/Brewfile" "$HOME/.config/Brewfile"
+    link_config "$backups/Access/swenv.zsh" "$HOME/.local/bin/swenv"
+    link_config "$repo/ai/CLAUDE.md" "$HOME/.claude/CLAUDE.md"
+    link_config "$HOME/.kube" "$HOME/kube_contexts"
+    link_config "$repo/litellm" "$HOME/.litellm"
+}
 
-# 5. Brew installations
-echo "Installing Brew bundle..."
-brew bundle --file ~/Git/$USER/dotfiles/brew/Brewfile
-
-# 6. Make useful paths & Public Safety Secret File
-mkdir -p ~/.config ~/.kube ~/.aws ~/go ~/.local/bin
-
-# 7. Propagated configurations (Symlinks)
-echo "Creating symlinks..."
-ln -sfn ~/Git/$USER/dotfiles/nvim ~/.config/.
-ln -sfn ~/Git/$USER/dotfiles/zsh/.zshrc ~/.zshrc
-ln -sfn ~/Git/$USER/dotfiles/zsh/.zsh_aliases.zshrc ~/.zsh_aliases.zshrc
-ln -sfn ~/Git/$USER/dotfiles/zsh/.zsh_export.zshrc ~/.zsh_export.zshrc
-ln -sfn ~/Git/$USER/dotfiles/asdf/.tool-versions ~/.tool-versions
-ln -sfn ~/Git/$USER/dotfiles/zsh/starship.toml ~/.config/starship.toml
-ln -sfn ~/Git/$USER/dotfiles/brew/Brewfile ~/.config/Brewfile
-ln -sfn ~/Git/$USER/backups/Access/swenv.zsh ~/.local/bin/swenv
-ln -sfn ~/Git/$USER/ai/CLAUDE.md ~/.claude/CLAUDE.md
-ln -sfn ~/Git/$USER/ai/CLAUDE.md ~/AGENTS.md
-ln -sfn ~/.kube ~/kube_contexts
-ln -sfn ~/Git/$USER/dotfiles/litellm ~/.litellm
-
-# litellm-keys.env is gitignored (see litellm/README.md) - generate fresh local keys if missing
-if [ ! -f ~/Git/$USER/dotfiles/litellm/litellm-keys.env ]; then
-    echo "Generating local litellm-keys.env..."
-    printf 'LITELLM_MASTER_KEY=litellm-%s\n' "$(uuidgen)" > ~/Git/$USER/dotfiles/litellm/litellm-keys.env
-    printf 'LITELLM_SALT_KEY=litellm-%s\n' "$(uuidgen)" >> ~/Git/$USER/dotfiles/litellm/litellm-keys.env
-fi
-
-# ~/.env holds real secrets: copy the template once, never overwrite or symlink it
-if [ ! -f ~/.env ]; then
-    echo "Creating ~/.env from .env.tpl (fill in the values)..."
-    cp ~/Git/$USER/dotfiles/.env.tpl ~/.env
-    chmod 600 ~/.env
-fi
-
-# Copy fonts
-cp -r ~/Git/$USER/dotfiles/fonts/* ~/Library/Fonts/ 2>/dev/null || true
-
-# Source asdf for the current shell session so we can use it below
-. $(brew --prefix asdf)/libexec/asdf.sh
-
-# 8. ASDF Plugins Setup
-echo "Adding asdf plugins..."
 ASDF_PLUGINS=(
-    "awscli https://github.com/MetricMike/asdf-awscli.git"
     "firebase https://github.com/jthegedus/asdf-firebase.git"
-    "flux2 https://github.com/tablexi/asdf-flux2.git"
     "github-cli https://github.com/bartlomiejdanek/asdf-github-cli.git"
-    "golang https://github.com/kennyp/asdf-golang.git"
     "helm-docs https://github.com/sudermanjr/asdf-helm-docs.git"
     "helm https://github.com/Antiarchitect/asdf-helm.git"
     "istioctl https://github.com/virtualstaticvoid/asdf-istioctl.git"
-    "jq https://github.com/azmcode/asdf-jq.git"
     "krew https://github.com/bjw-s/asdf-krew.git"
-    "kubectl https://github.com/Banno/asdf-kubectl.git"
-    "kubectx https://gitlab.com/wt0f/asdf-kubectx.git"
     "kubent https://github.com/virtualstaticvoid/asdf-kubent.git"
+    "kubeseal https://github.com/stefansedich/asdf-kubeseal.git"
     "kustomize https://github.com/Banno/asdf-kustomize.git"
-    "lua https://github.com/Stratus3D/asdf-lua.git"
-    "neovim https://github.com/richin13/asdf-neovim.git"
-    "nodejs https://github.com/asdf-vm/asdf-nodejs.git"
-    "opentofu https://github.com/virtualroot/asdf-opentofu.git"
-    "postgres https://github.com/smashedtoatoms/asdf-postgres.git"
+    "minikube https://github.com/alvarobp/asdf-minikube.git"
     "ripgrep https://gitlab.com/wt0f/asdf-ripgrep.git"
-    "ruby https://github.com/asdf-vm/asdf-ruby.git"
-    "starship https://github.com/gr1m0h/asdf-starship.git"
     "terraform-docs https://github.com/looztra/asdf-terraform-docs.git"
     "terraform https://github.com/Banno/asdf-hashicorp.git"
     "yarn https://github.com/twuni/asdf-yarn.git"
 )
 
-for item in "${ASDF_PLUGINS[@]}"; do
-    asdf plugin add $item || true
+plugins() {
+    local name version item url installed
+    if [[ $1 == install ]]; then
+        installed=$(asdf plugin list)
+    fi
+    while read -r name version || [[ -n "$name" ]]; do
+        [[ -n "$name" && "$name" != \#* ]] || continue
+        [[ "$version" != system ]] || continue
+        url=
+        for item in "${ASDF_PLUGINS[@]}"; do
+            if [[ ${item%% *} == "$name" ]]; then
+                url=${item#* }
+                break
+            fi
+        done
+        [[ -n "$url" && -n "$version" ]] || die "Check asdf registration and pin for $name"
+        if [[ $1 == install ]]; then
+            if ! grep -Fxq "$name" <<< "$installed"; then
+                asdf plugin add "$name" "$url" </dev/null
+            fi
+            asdf install "$name" "$version" </dev/null
+        fi
+    done < "$repo/asdf/.tool-versions"
+}
+
+# Executables, not formula names. Brew Bundle and asdf own their installation.
+NVIM_MACOS=(cc make tar gzip unzip open pbcopy pbpaste zsh)
+NVIM_BREW=(
+    nvim git curl gtar tree-sitter node npm
+    jq lazygit go gopls gofmt goimports
+    basedpyright-langserver ruff terraform-ls tofu tofu-ls
+    flutter dart sql-formatter shfmt
+)
+NVIM_ASDF=(rg helm terraform)
+# Mason package:executable. ESLint and vtsls are workstation additions.
+NVIM_MASON=(
+    bash-language-server:bash-language-server
+    css-lsp:vscode-css-language-server
+    dockerfile-language-server:docker-langserver
+    eslint-lsp:vscode-eslint-language-server
+    helm-ls:helm_ls
+    html-lsp:vscode-html-language-server
+    json-lsp:vscode-json-language-server
+    lua-language-server:lua-language-server
+    marksman:marksman
+    sqls:sqls
+    vtsls:vtsls
+    yaml-language-server:yaml-language-server
+)
+
+nvim_dependencies() {
+    local phase=$1 tool entry missing=0
+    local data="${XDG_DATA_HOME:-$HOME/.local/share}/nvim"
+    [[ -f "$repo/nvim/install.lua" && -f "$repo/nvim/lua/config/bootstrap.lua" &&
+       -f "$repo/nvim/lua/plugins/core.lua" && -f "$repo/nvim/lua/plugins/coding.lua" ]] ||
+        die "Missing Neovim restore script or plugin specifications."
+    for tool in "${NVIM_MACOS[@]}" "${NVIM_BREW[@]}" "${NVIM_ASDF[@]}"; do
+        if ! command -v "$tool" >/dev/null; then
+            echo "Neovim: not on PATH: $tool"
+            missing=1
+        fi
+    done
+    if [[ $phase == inspect ]]; then
+        [[ -f "$data/lazy/lazy.nvim/lua/lazy/init.lua" ]] || echo "Neovim: missing lazy.nvim"
+        echo "Neovim: --apply restores plugins from nvim/lua/plugins/ and parsers from core.lua plus Python."
+        for entry in "${NVIM_MASON[@]}"; do
+            [[ -x "$data/mason/bin/${entry#*:}" ]] || echo "Neovim: missing Mason package: ${entry%:*}"
+        done
+        return 0
+    fi
+
+    [[ $missing == 0 ]] || die "Resolve missing Neovim commands before restoring plugins."
+    nvim --headless -l "$repo/nvim/install.lua" "${NVIM_MASON[@]}"
+}
+
+links inspect
+plugins inspect
+nvim_dependencies inspect
+for file in "$HOME/.env" "$keys"; do
+    [[ ! -L "$file" && ( ! -e "$file" || -f "$file" ) ]] ||
+        die "Expected a regular local file: ${file##*/}"
 done
+for tool in brew asdf kubectl starship uv tokview claude copilot codex orb; do
+    command -v "$tool" >/dev/null || echo "Not on PATH: $tool"
+done
+for plugin in zsh-autosuggestions zsh-syntax-highlighting; do
+    [[ -d "$custom/$plugin" ]] || echo "Would install Oh My Zsh plugin: $plugin"
+done
+if [[ $mode == --check ]]; then
+    echo "Preflight only. Review manual prerequisites and private access in docs/workstation.md."
+    exit 0
+fi
 
-# Automate tool installations
-echo "Installing asdf tools..."
-cd ~ && asdf install
+[[ ${NVIM_APPNAME:-nvim} == nvim && ${XDG_CONFIG_HOME:-$HOME/.config} == "$HOME/.config" ]] ||
+    die "This install targets the default ~/.config/nvim profile."
+xcode-select -p >/dev/null 2>&1 || die "Install the Xcode Command Line Tools first (xcode-select --install)."
 
-# 9. Tools & Agents
-echo "Installing agents and CLI tools..."
-curl -fsSL https://claude.ai/install.sh | bash
-# pipx should be available from brew, but ensure path anyway
-pipx ensurepath
-pipx install aws-sso-util || true
+if [[ ! -d "$backups" ]]; then
+    [[ -f "$HOME/.ssh/github/id_ed25519" ]] || die "Configure GitHub SSH access first."
+    git clone git@github.com:vmarlier/backups.git "$backups"
+fi
+[[ -f "$backups/Access/swenv.zsh" && -f "$backups/Access/swenv_completion.zsh" ]] ||
+    die "Restore the private swenv script and completion first."
 
-# 10. Neovim Provider Setup (Node only, Python/Ruby omitted for cleanliness)
-# Node is now successfully installed via asdf above, so npm will work
-echo "Setting up Neovim node provider..."
-npm install -g neovim
+export PATH="/opt/homebrew/bin:/usr/local/bin:$HOME/.local/bin:$PATH"
+if ! command -v brew >/dev/null; then
+    installer=$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)
+    /bin/bash -c "$installer"
+fi
+brew bundle --no-upgrade --file="$repo/brew/Brewfile"
+# Clone only: the upstream installer creates a sample .zshrc even with --keep-zshrc on a new Mac.
+if [[ ! -d "$HOME/.oh-my-zsh" ]]; then
+    git clone --depth 1 https://github.com/ohmyzsh/ohmyzsh.git "$HOME/.oh-my-zsh"
+fi
+mkdir -p "$custom"
+for plugin in zsh-autosuggestions zsh-syntax-highlighting; do
+    if [[ ! -d "$custom/$plugin" ]]; then
+        git clone --depth 1 "https://github.com/zsh-users/$plugin.git" "$custom/$plugin"
+    fi
+done
+if ! command -v tokview >/dev/null; then
+    uv tool install token-viewer
+fi
+
+mkdir -p ~/.config ~/.kube ~/.aws ~/go ~/.local/bin ~/.claude ~/Library/Fonts
+if [[ ! -e "$keys" ]]; then
+    master=$(uuidgen)
+    salt=$(uuidgen)
+    (umask 077; set -C; printf 'LITELLM_MASTER_KEY=litellm-%s\nLITELLM_SALT_KEY=litellm-%s\n' "$master" "$salt" > "$keys")
+fi
+if [[ ! -e "$HOME/.env" ]]; then
+    (umask 077; set -C; cat "$repo/.env.tpl" > "$HOME/.env")
+    echo "Fill in ~/.env manually."
+fi
+cp -n "$repo"/fonts/Fonts/*.ttf "$HOME/Library/Fonts/"
+links install
+
+cd "$HOME"
+brew_prefix=$(brew --prefix)
+export PATH="$brew_prefix/bin:${ASDF_DATA_DIR:-$HOME/.asdf}/shims:$PATH"
+plugins install
+nvim_dependencies install
+
+if ! command -v claude >/dev/null; then
+    curl -fsSL https://claude.ai/install.sh | bash
+fi
 npm install -g lat.md
 
 echo -e "\n--- Manual Steps Required ---"
-echo "Download manually: Arc, ITERM2, BITWARDEN, RECTANGLE, DASH, DisplayLink Manager, Find My, Jabra Direct, Logi Options+, Logitech G Hub, NordVPN, pgAdmin4, Proton Drive, Proton Mail, Proton Authenticator, Proton Pass, qBittorrent, RayCast, Signal, Stocks, VLC, Yaak, What's app, Zoom, KeepingYouAwake, FlyCut \n\n\n"
+echo "Download manually: Arc, ITERM2, RECTANGLE, DASH, DisplayLink Manager, Find My, Jabra Direct, Logi Options+, Logitech G Hub, NordVPN, pgAdmin4, Proton Drive, Proton Mail, Proton Authenticator, Proton Pass, qBittorrent, RayCast, Signal, Stocks, VLC, Yaak, What's app, Zoom, KeepingYouAwake, FlyCut"
 echo "Review Settings, Finder sidebar, Dock settings, Widgets.."
-echo "copy /ssh/config, recreate a new key, replace .PATH and invalidate old keys"
-echo -e "Installation complete!\n"
+echo "Review SSH configuration, remaining prerequisites and package ownership in docs/workstation.md."

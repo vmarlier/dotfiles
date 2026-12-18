@@ -1,8 +1,8 @@
 # Workstation map
 
-These are declarations in the checkout, not an inventory of a running Mac.
+This is the ownership map, not an inventory of a running Mac.
 The [bootstrap](../install.sh) assumes a personal `~/Git/$USER/` layout,
-macOS fonts and Homebrew. It handles two Homebrew prefixes, but some shell
+macOS fonts and Homebrew. It checks two Homebrew prefixes, but some shell
 paths assume Apple Silicon and a specific account. No Linux bootstrap is
 documented.
 
@@ -11,9 +11,11 @@ documented.
 | Boundary | Source and deployment |
 | --- | --- |
 | Linked from this checkout | The installer links [Neovim](../nvim/init.lua) as a directory under `~/.config`, the [Zsh entry point](../zsh/.zshrc), exports and aliases under home, [Starship](../zsh/starship.toml) and the [Brewfile](../brew/Brewfile) under `~/.config`, [asdf defaults](../asdf/README.md) under home and [LiteLLM](../litellm/README.md) at `~/.litellm`. A checkout edit may affect the next session without reinstalling. |
-| Copied or manual | Fonts are copied into the user Library. The installer lists manual SSH and desktop setup; it does not deploy the tracked Git settings or iTerm2 profile. The exported profile is not evidence of active terminal settings. |
+| Instructions | [AGENTS.md](../AGENTS.md) is for the checkout. The installer links [global workstation policy](../ai/CLAUDE.md) to `~/.claude/CLAUDE.md`, matching the observed link. It leaves `~/AGENTS.md` alone. |
+| Git and SSH | [Git settings](../git/.gitconfig) and [SSH config](../ssh/config) are manual references, not installer targets. Review identity, URL rewriting and host-specific paths locally. Do not copy credentials, keys or personal values into documentation. |
+| Terminal and fonts | [Font files](../fonts/Fonts/) are copied without replacing existing files in `~/Library/Fonts`. [iTerm2 profiles](../iterm2/Profiles.json) and [colors](../iterm2/Colors.itermcolors) are manual exports. Check the active profile separately before proposing changes. |
 | External | A separate private checkout supplies `swenv` and completion. Local Kubernetes state, service credentials and installed tool data are not repository inputs for an audit. |
-| Local only | The installer copies the environment template once to `~/.env` and generates missing proxy keys. Real values stay off Git. The [proxy runbook](../litellm/README.md) owns OrbStack, authentication and recovery. |
+| Local only | The installer copies the [environment template](../.env.tpl) once to `~/.env` and generates missing proxy keys. Real values stay off Git. The [proxy runbook](../litellm/README.md) owns LiteLLM startup, authentication and recovery. |
 
 ### Shell to editor
 
@@ -25,18 +27,63 @@ command and can include Kubernetes context. [Neovim](../nvim/architecture.md)
 writes its own directory title. The tracked Powerlevel10k file is not sourced
 by this startup path; that is not authorization to remove it.
 
-## Maintenance decisions still open
+### Package ownership
 
-The [global policy](../ai/CLAUDE.md) prefers Homebrew for system utilities
-and apps, asdf for supported runtimes and one manager per tool. The current
-declarations do not consistently implement that policy.
+**Owner decision, 2026-12-18:** Homebrew first where workstation declarations
+overlap. The [Brewfile](../brew/Brewfile) owns those tools, including `k9s`,
+and declares both Codex and OrbStack as casks. [asdf defaults](../asdf/README.md)
+retain other pins and let existing shims pass through to the system tool.
+Project-specific pins still take precedence. No software is removed by this
+change. Changing linked defaults can switch versions immediately.
 
-| Confirmed in source | Before any change |
-| --- | --- |
-| [Installer link block](../install.sh#L64-L77) points both home-level agent files at `~/Git/$USER/ai/CLAUDE.md`, outside the cloned `dotfiles/` path. | Confirm which global source is intentional. Do not substitute the repository `AGENTS.md` or infer that live links are broken. |
-| Brew and asdf both declare tools including Neovim, Go, Node, jq and Starship. Brew and pipx both request `aws-sso-util`. | Confirm the intended manager and, with permission, actual executable resolution. A declaration does not prove installation or precedence. |
-| [asdf registrations](../install.sh#L99-L135) omit pinned `kubeseal`, `k9s` and `minikube`; `postgres` is registered without a pin. The installer installs the npm Neovim provider while the editor disables it. | Establish clean-machine requirements before changing manifests. Do not assume an unused provider or a failed install. |
-| Zsh names `zsh-autosuggestions`, `zsh-syntax-highlighting` and the `tokview` wrapper without explicit provisioning in this installer. | Check whether these are manual prerequisites before proposing new dependencies. |
+When reviewing ownership, compare executable names as well as package names
+(`golang`/`go`, `nodejs`/`node`, `flux2`/`flux`, `kubectl`/`kubernetes-cli`).
+Check both the Brew binary and the path after shims. An installed shim alone
+proves neither the selected version nor a working command. For new defaults,
+avoid duplicate installations and keep [global policy](../ai/CLAUDE.md)
+separate from this repository's restore decisions.
+
+## Restore review
+
+The [checkout-first bootstrap](../README.md#workstation-bootstrap) defaults
+to `--check`. It inspects
+link destinations, local file types, asdf registration coverage, command
+availability, lazy.nvim, Mason binaries and shell plugin directories. It
+does not inventory every plugin or parser. It stops on a conflict; missing
+commands are advisory. It does not run Neovim or package managers, source files, read
+secret values, test private access or predict remote install success.
+
+`--apply` requires the Xcode Command Line Tools and the default
+`~/.config/nvim` profile. It uses the current checkout **including unstaged manifests**. It
+doesn't pull either repository. A missing private checkout requires the
+expected SSH key and GitHub access. Apply runs Brew Bundle without requested
+upgrades, clones missing Oh My Zsh and its two external plugins, installs
+missing `tokview` via `uv tool install token-viewer`, creates links and
+local files, copies missing fonts and installs the remaining asdf pins
+from home with the Brew prefix first. The [Neovim restore](../nvim/architecture.md#workstation-restore)
+then checks required commands, downloads and builds missing plugins, and
+installs language servers and parsers. This writes Neovim data, caches,
+state and the local ignored plugin lockfile. It installs native Claude if absent and
+requests `lat.md` via npm. It no longer provisions the disabled Neovim Node
+provider or asks pipx for a second `aws-sso-util`. No existing tools are
+uninstalled. Failure stops the script but does not roll back prior steps.
+
+**Restore evidence (2026-12-18):** ShellCheck passed. An offline OrbStack
+container with Bash 3.2 rejected Linux, then simulated macOS in a disposable
+home. Default and explicit checks left the fixture unchanged. A clean apply,
+repeat and recovery after injected failures covered all 11 links, asdf pin
+registration, private file modes, preserved files and the 12 Mason arguments.
+Conflicts and missing prerequisites stopped the run. macOS tools, downloads,
+package managers and Neovim were stubbed; this does not validate actual
+installs, native builds or editor startup. Test those on a disposable Mac.
+
+The source still assumes a particular account in Zsh paths. On another
+account review those paths, private completion, SSH, Git settings, iTerm2
+profile, local secrets and desktop apps separately. Do not source Zsh as
+a test: startup writes global Git configuration.
+
+Check the exact revision and local Brewfile changes before restoring another
+machine. Copilot CLI is a separate prerequisite for the proxy workflow.
 
 Editor-specific risks, including plugin reproducibility, live in the
 [architecture map](../nvim/architecture.md); worktree safety and conflicting
@@ -44,8 +91,9 @@ interfaces live with their [behavioural contracts](../nvim/behaviour.md).
 
 ## Read-only handover
 
-**Readiness checkpoint, 2026-12-18.** The owner accepted the dashboard
-workflow and requested a larger overlay for the `v1.8.0` release. Follow the
+**Readiness checkpoint.** The owner accepted the [native tab bar](../nvim/behaviour.md#tab-bar).
+[v1.9.0](https://github.com/vmarlier/dotfiles/releases/tag/v1.9.0) was
+published at `349662f` with only Neovim changes. Follow the
 [release rules](../AGENTS.md#neovim-releases) for future publications.
 
 - **Approved:** documentation, [project switching](../nvim/behaviour.md#select-a-working-context),
@@ -59,9 +107,13 @@ workflow and requested a larger overlay for the `v1.8.0` release. Follow the
   protected rows; the main-only path still needs interactive confirmation.
   Runtime checks, actual worktree removal and other maintenance fixes require
   separate approval.
-- **Next:** review the [UI options](../nvim/architecture.md#ui-review-proposals-not-approved)
-  with the owner before styling changes. Directory startup, overlay dismissal
-  and tree root synchronization have not been independently exercised. Keep
+- **Workstation:** [Brew-first ownership](#package-ownership) is reflected
+  in the manifests. [Restore](#restore-review) now includes Neovim.
+  Dependency declarations and simulated shell flow were checked, not a
+  real clean-Mac installation.
+- **Next:** verify the [restore](#restore-review) on a disposable Mac before relying
+  on it. Tab behavior, directory startup, overlay dismissal and
+  tree root synchronization have not been independently exercised in Neovim. Keep
   the [remaining workflow decisions](../nvim/behaviour.md#owner-review) separate.
 
 For a handover, start at [AGENTS.md](../AGENTS.md) with no prior chat.
