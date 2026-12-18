@@ -37,7 +37,7 @@ notes in its output. Keep architecture here and decisions in `behaviour.md`.
 | Directory or tab changed | Directory startup and dashboard selection share the [project helper](lua/utils/project.lua). The [tree](lua/plugins/navigation.lua) follows `DirChanged`; its `.` and Backspace root actions request global `:cd`. Check [worktree creation](lua/utils/worktree.lua), [statusline](lua/plugins/lualine.lua), title events and [shell hooks](../zsh/.tab_title.zsh) together. |
 | Tab labels or alignment | [Tabline](lua/utils/tabline.lua) measures the current left tree and separator, then formats native `%nT` click regions. It uses theme highlights, optional devicons and visible windows, not the buffer list. Terminal names are allowlisted from `b:term_title`, which [Zsh](../zsh/.tab_title.zsh) or a program can change. `TermClose` marks exit. See the [tab contract](behaviour.md#tab-bar). |
 | A key does the wrong thing | Check mode and buffer first. The central mappings use which-key, but options disable arrows, completion owns menu input, the tree installs local overrides and Snacks adds a terminal-local mapping on `TermOpen`. |
-| A language behaves differently | Trace [filetype detection](lua/config/filetype.lua), [server activation](lua/plugins/coding.lua#L100-L156) and [completion](lua/plugins/coding.lua#L159-L224). See [language tools](#language-tools) before adding a server. |
+| A language behaves differently | Trace [filetype detection](lua/config/filetype.lua), [server activation](lua/plugins/coding.lua#L100-L136) and [completion](lua/plugins/coding.lua#L139-L204). See [language tools](#language-tools) before adding a server. |
 | A file opens or saves differently | [Parser setup](lua/plugins/core.lua#L246-L341) resolves the parser language before highlighting, indentation and folding. [UI](lua/plugins/ui.lua) also configures folding and pairing. On write, check both Conform and the separate whitespace autocmd. |
 | Indicators disagree | [Git integration](lua/plugins/git.lua) and diagnostics feed the statusline, which hides some data at narrower widths. The tree has separate Git and severity settings. [AI specs](lua/plugins/ai.lua) currently return an empty table despite command mappings. |
 
@@ -52,14 +52,10 @@ available `gopls` and `terraform-ls`, and the Python and OpenTofu tools below.
 The [Brewfile](../brew/Brewfile) supplies BasedPyright, Ruff and `tofu-ls`;
 Neovim checks for their executables at startup rather than installing them.
 
-**Intermittent LSP status:** Neovim normally hides initializing clients.
-The [statusline](lua/plugins/lualine.lua) includes them with `...` and queues
-a refresh on attach/detach. If a listed file enters with a filetype that
-missed `FileType`, [activation](lua/plugins/coding.lua#L137-L155) runs only
-Neovim's LSP handler once for that type, not every filetype hook. Recheck
-the `nvim.lsp.enable` group and `_uninitialized` filter on Neovim upgrades:
-both are implementation details of 0.12. For persistent failures, check
-`:setlocal ft? bt?` and `:checkhealth vim.lsp` in the affected buffer.
+The [statusline](lua/plugins/lualine.lua) refreshes on attach/detach. Its
+`_uninitialized` filter is a Neovim 0.12 implementation detail; recheck it
+on upgrades. For a missing client, check `:setlocal ft? bt?` and
+`:checkhealth vim.lsp` in the affected buffer.
 
 | Workflow | Source of assistance and limits |
 | --- | --- |

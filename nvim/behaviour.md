@@ -143,7 +143,7 @@ establish intent.
 - **Candidate:** complete symbols and paths, expand snippets, and let Tab
   traverse a visible menu without stealing its normal fallback. Make errors
   conspicuous while keeping other diagnostics accessible on demand.
-- **Observed:** [completion and LSP](lua/plugins/coding.lua#L100-L224)
+- **Observed:** [completion and LSP](lua/plugins/coding.lua#L100-L204)
   configure native snippet expansion, Tab/Shift-Tab cycling, arrow selection
   and Enter replacement with selection enabled. [Options](lua/config/options.lua)
   also disable insert arrows, turn off virtual text, restrict signs and
@@ -157,12 +157,11 @@ establish intent.
   type error; Ruff flagged an unused import. Help used `vimdoc` and a native
   omnifunc without an LSP client. The completion menu and remote Flux schema
   resolution were not exercised.
-- **Go regression check:** the prior indicator reported `No Active Lsp`
-  while `gopls` was initializing. Document symbols worked across two modules,
-  a split and a standalone file. Suppressing `FileType` separately reproduced
-  a missing attachment; re-entering the buffer now restores symbols without
-  replaying unrelated hooks or undoing a subsequent manual detach. These are
-  isolated reproductions, not a diagnosis of every interactive failure.
+- **Verified:** `gopls` returned document symbols across two modules,
+  a split and a standalone file.
+- **Non-issue (owner confirmed, 2026-12-18):** `No results for LSP` meant
+  the lookup found no match for the keyword under the cursor. An empty
+  result does not indicate a missing client or require reattachment.
 - **Unresolved:** arrow precedence and Enter when nothing was explicitly
   selected. **Check:** with an attached Go server compare menu visible/hidden,
   snippet and path completion. Use errors and warnings in two files to
@@ -175,7 +174,7 @@ establish intent.
 
 - **Candidate:** apply predictable language-specific edits on save. A second
   save should be stable; whitespace cleanup should preserve cursor and search.
-- **Observed:** [formatting](lua/plugins/coding.lua#L226-L253) requests LSP
+- **Observed:** [formatting](lua/plugins/coding.lua#L206-L233) requests LSP
   first, then `goimports` and `gofmt` for Go; LSP-first for Lua/JSON; and
   dedicated Terraform, OpenTofu, Dart and SQL formatters. Variable files
   use the corresponding CLI's `fmt`; the save timeout is 2 seconds.

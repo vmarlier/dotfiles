@@ -133,26 +133,6 @@ local function setup_servers()
     ensure_installed = managed,
     automatic_enable = { exclude = manual },
   })
-
-  -- A buffer can acquire its filetype with autocommands suppressed.
-  -- Replay only native LSP activation, never a user's later stop/detach.
-  vim.api.nvim_create_autocmd({ "FileType", "BufEnter" }, {
-    group = vim.api.nvim_create_augroup("dotfiles_lsp_activation", { clear = true }),
-    callback = function(ev)
-      local bo, state = vim.bo[ev.buf], vim.b[ev.buf]
-      if bo.buftype ~= "" or bo.filetype == "" then return end
-      if state.dotfiles_lsp_filetype == bo.filetype then return end
-      if ev.event == "BufEnter" then
-        if not bo.buflisted or vim.api.nvim_buf_get_name(ev.buf) == "" then return end
-        if vim.fn.exists("#nvim.lsp.enable#FileType") == 1 then
-          vim.api.nvim_exec_autocmds("FileType", {
-            group = "nvim.lsp.enable", buffer = ev.buf, modeline = false,
-          })
-        end
-      end
-      state.dotfiles_lsp_filetype = bo.filetype
-    end,
-  })
 end
 
 return {

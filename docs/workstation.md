@@ -122,9 +122,10 @@ published at `349662f` with only Neovim changes. Follow the
   default](../nvim/behaviour.md#language-assistance) and repeat saves on
   fixtures. The redundant netrw hook was disabled. The owner-approved
   BasedPyright, Ruff and `tofu-ls` were installed via Homebrew.
-- **Next:** the [LSP fixes](../nvim/behaviour.md#language-assistance) are
-  for `main` without a release. Interactive completion, terminal key
-  delivery and remote Flux schemas remain unverified.
+  The reported [empty LSP lookup](../nvim/behaviour.md#language-assistance)
+  was expected, not an attachment failure.
+- **Next:** interactive completion, terminal key delivery and remote Flux
+  schemas remain unverified.
   Keep [remaining workflow decisions](../nvim/behaviour.md#owner-review) separate.
 
 For a handover, start at [AGENTS.md](../AGENTS.md) with no prior chat.
