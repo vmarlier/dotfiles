@@ -3,7 +3,7 @@
 Use this page to review changes by outcome, not by plugin. See
 [architecture](architecture.md) for load order and verification boundaries.
 
-**Evidence:** static readings of `f89a727` plus the worktree cleanup change.
+**Evidence:** static readings of the checkout and the upstream APIs it uses.
 **Runtime verified: none.** Scenarios require separate authorization and
 disposable fixtures. Record results with versions and fixture details.
 
@@ -16,21 +16,30 @@ establish intent.
 
 ### Select a working context
 
-- **Candidate:** selecting a project or worktree should put navigation and
-  the terminal title in the selected directory's context. Returning to the
-  project chooser should not silently discard edits.
-- **Observed:** [starter actions](lua/plugins/core.lua#L13-L149) mix curated
-  entries with directory scans, split out `worktree__*` and display `__` as
-  `/`. Selection closes the starter, changes directory and **toggles** the
-  tree. [Tree logic](lua/plugins/navigation.lua#L66-L106) requests global
-  root changes and checks for modified non-tree buffers before quitting a
-  lone tree window. [Title hooks](lua/utils/tab_title.lua) use the directory
-  basename. The [dashboard action](lua/plugins/core.lua#L251-L267) requests
-  deletion of all buffers before reopening the starter.
-- **Unresolved:** global versus tab-local context; whether returning to the
-  chooser should close buffers. **Check:** select an ordinary entry and a
-  worktree with the tree open and closed. Compare working directory, root
-  and iTerm title. Repeat with a modified scratch file and verify it survives.
+- **Owner-approved (2026-12-18):** keep the full project index as the welcome
+  page. Accept a directory argument as a project, not just a file or empty
+  startup. Reopening the dashboard should overlay the active workspace,
+  not delete buffers. Keep Neovim's working directory aligned with project
+  selection and explicit tree root changes.
+- **Implemented, not runtime verified:** [starter items](lua/plugins/core.lua#L8-L135)
+  retain the curated entries and refresh the repository and `worktree__*`
+  groups. [Open Dashboard](lua/plugins/core.lua#L238-L241) uses the same
+  starter in a [floating window](lua/utils/project.lua). Esc or Ctrl-C
+  dismisses the overlay. Selection changes the global directory and opens
+  or focuses the tree instead of toggling it. [Navigation](lua/plugins/navigation.lua)
+  handles a single directory argument and limits lone-tree auto-quit to
+  window closure, not initial entry.
+- **Scope:** `:pwd` is the editor directory, not the parent shell or an
+  existing terminal job. The implementation retains global scope; tab-local
+  projects and automatic tracking of external directory renames are not assumed.
+- **Check:** start with no argument, a file, `nvim .`, and a relative project
+  directory containing spaces. Compare the full list at startup and in
+  `Space p` → `Open Dashboard`. Cancel with a modified buffer, split and
+  terminal open; verify the layout, contents, job and `:pwd` survive. Select
+  another project with the tree both open and closed. Compare `:pwd`, tree
+  root and [iTerm title](lua/utils/tab_title.lua) after selection, `.` on a
+  child directory, Backspace, and `:cd` back. Expanding a node alone should
+  not change directory. Check last-editor close with and without unsaved work.
 
 ### Create and retire a worktree
 
@@ -38,7 +47,7 @@ establish intent.
   only on success. Cancel or failure should leave the current context intact.
 - **Owner-approved (2026-12-18):** keep bulk cleanup, preview targets and
   skip dirty worktrees. Use an interactive picker to review the operation.
-- **Observed:** [Toolbox](lua/plugins/core.lua#L174-L194) calls the
+- **Observed:** [Toolbox](lua/plugins/core.lua#L161-L180) calls the
   [Git helper](lua/utils/worktree.lua). It uses the current directory name,
   not a discovered repository root, to form `worktree__repo__purpose`.
 - **Implemented, not runtime verified:** `Space p` opens Toolbox. Choose
@@ -137,7 +146,7 @@ establish intent.
 - **Candidate:** maintain language-aware highlighting and folds without
   overriding useful language-specific indentation. Keep fold controls usable
   when parser and language-server support differ.
-- **Observed:** [parser logic](lua/plugins/core.lua#L272-L409) skips special
+- **Observed:** [parser logic](lua/plugins/core.lua#L246-L383) skips special
   buffers, chooses indent folding for React filetypes and excludes Python,
   HTML, YAML and Markdown from its indent expression. It checks for a language
   but uses the filetype in parser lookups. [Options](lua/config/options.lua)
@@ -158,7 +167,7 @@ establish intent.
   branch and change data, hiding counts below 120 columns. The tree disables
   Git decoration. [Git mappings](lua/config/mappings.lua#L39-L42) also request
   browser and LazyGit actions; no LazyGit declaration was found in the
-  workstation manifests. [Toolbox](lua/plugins/core.lua#L195-L216) offers a
+  workstation manifests. [Toolbox](lua/plugins/core.lua#L182-L203) offers a
   branch-labelled stash, which changes the working tree.
 - **Unresolved:** essential Git entry points versus optional external tools.
   **Check:** inspect a modified fixture on a branch, at narrow and wide
@@ -170,11 +179,8 @@ establish intent.
 Review outcomes first. Accepting a candidate does not authorize a code change.
 Leave undecided exceptions open rather than assuming current behaviour is right.
 
-1. **Project switching:** decide whether one session shares a global project
-   or each tab owns its directory. Separately decide whether the dashboard
-   keeps buffers or offers to close them, protecting unsaved edits.
-2. **Keyboard and tools:** identify indispensable navigation and terminal
+1. **Keyboard and tools:** identify indispensable navigation and terminal
    chords, whether CLI-first AI is the enduring choice, and which Git or AI
    shortcuts should remain available.
-3. **Editing:** identify languages that must format on save, expected failure
+2. **Editing:** identify languages that must format on save, expected failure
    handling, and any essential completion, diagnostic or folding exceptions.

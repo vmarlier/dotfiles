@@ -32,10 +32,10 @@ notes in its output. Keep architecture here and decisions in `behaviour.md`.
 
 | Starting point | Follow through |
 | --- | --- |
-| Directory or tab changed | Starter and [worktree helper](lua/utils/worktree.lua) change the working directory. Check [tree roots and buffer entry](lua/plugins/navigation.lua), [statusline](lua/plugins/lualine.lua), title events and [shell hooks](../zsh/.tab_title.zsh) together. |
+| Directory or tab changed | Directory startup and dashboard selection share the [project helper](lua/utils/project.lua). The [tree](lua/plugins/navigation.lua) follows `DirChanged`; its `.` and Backspace root actions request global `:cd`. Check [worktree creation](lua/utils/worktree.lua), [statusline](lua/plugins/lualine.lua), title events and [shell hooks](../zsh/.tab_title.zsh) together. |
 | A key does the wrong thing | Check mode and buffer first. The central mappings use which-key, but options disable arrows, completion owns menu input, the tree installs local overrides and Snacks adds a terminal-local mapping on `TermOpen`. |
 | A language behaves differently | [Coding](lua/plugins/coding.lua) shares a server table between Mason's LSP integration and native `vim.lsp.config`/`enable` with a legacy fallback. Dart is excluded from Mason provisioning, not LSP setup. Helm references the YAML server; SQL supplies its own attach callback. Completion advertises client capabilities including folding. |
-| A file opens or saves differently | Filetype detection spans options and `filetype.lua`. [Parser setup](lua/plugins/core.lua#L272-L409) combines the `nvim-treesitter` main branch, native highlighting and fold expressions. [UI](lua/plugins/ui.lua) also configures folding and pairing. On write, check both Conform and the separate whitespace autocmd. |
+| A file opens or saves differently | Filetype detection spans options and `filetype.lua`. [Parser setup](lua/plugins/core.lua#L246-L383) combines the `nvim-treesitter` main branch, native highlighting and fold expressions. [UI](lua/plugins/ui.lua) also configures folding and pairing. On write, check both Conform and the separate whitespace autocmd. |
 | Indicators disagree | [Git integration](lua/plugins/git.lua) and diagnostics feed the statusline, which hides some data at narrower widths. The tree has separate Git and severity settings. [AI specs](lua/plugins/ai.lua) currently return an empty table despite command mappings. |
 
 ## Verification boundaries
@@ -66,3 +66,20 @@ measurements under the same versions and cache conditions. Separate empty
 startup, opening a representative file and first use. Directory scans, early
 imports, parser setup and statusline diagnostic queries are hypotheses, not
 measured bottlenecks.
+
+## UI review proposals (not approved)
+
+Keep Sonokai and existing tools. Compare these options with the current
+appearance in both narrow and wide splits before deciding:
+
+- Try consistent hover, diagnostic and completion borders. Neovim has
+  [native border options](https://github.com/neovim/neovim/blob/v0.12.0/runtime/doc/options.txt);
+  [nvim-cmp windows](https://github.com/hrsh7th/nvim-cmp/blob/main/doc/cmp.txt)
+  can need separate styling. Borders cost space in small windows.
+- The [statusline](lua/plugins/lualine.lua) hides Git counts below 120
+  editor columns and diagnostics at 140 or fewer. Compare compact per-window
+  indicators before considering a single global statusline, which loses
+  per-split context.
+- Keep iTerm2 unchanged unless glyphs, titles or Alt-Space fail in the active
+  profile. Changing [minimum contrast](https://iterm2.com/documentation-preferences-profiles-colors.html)
+  can alter the theme. The exported profile alone cannot establish a problem.

@@ -2,6 +2,8 @@
 -- Maintainer: Valentin Marlier  --
 -----------------------------------
 -- Core plugins
+local project = require("utils.project")
+
 return {
   { -- Starter screen with dynamic repository detection
     "echasnovski/mini.starter",
@@ -10,21 +12,12 @@ return {
       local starter    = require('mini.starter')
       local expand     = require("utils.expand")
 
-      -- Extract configuration constants
-      local REPO_PATHS = {
-        pleo = "~/Git/pleo",
-        personal = "~/Git/valentin.marlier"
-      }
+      local repo_path = "~/Git/pleo"
 
-      local function create_repo_action(path, extra_cmd)
-        local base_cmd = string.format(
-          ":lua require('mini.starter').close(); vim.cmd('cd %s'); vim.cmd('NvimTreeToggle')",
-          path
-        )
-        if extra_cmd then
-          return base_cmd .. "; " .. extra_cmd
+      local function create_repo_action(path)
+        return function()
+          project.open(path)
         end
-        return base_cmd .. ";"
       end
 
       local function generate_repositories_items(base_path, section_name)
@@ -68,11 +61,6 @@ return {
         end
         return items
       end
-
-      -- Generate items for different repository sections
-      local pleo_repos = generate_repositories_items(REPO_PATHS.pleo, 'Pleo')
-
-      local worktrees_repos = generate_worktrees_items(REPO_PATHS.pleo, 'Worktree\'s')
 
       -- Static personal project items
       -- Prefix them with a number to mark a difference
@@ -123,19 +111,18 @@ return {
       }
 
       local action_items = {
-        { name = "Lazy",          action = "Lazy",  section = "Actions" },
-        { name = "Mason",         action = "Mason", section = "Actions" },
-        { name = "Edit New file", action = "enew",  section = "Actions" },
-        { name = "Quit",          action = "q",     section = "Actions" },
+        { name = "Lazy",          action = "Lazy",           section = "Actions" },
+        { name = "Mason",         action = "Mason",          section = "Actions" },
+        { name = "Edit New file", action = project.new_file, section = "Actions" },
+        { name = "Quit",          action = "q",              section = "Actions" },
       }
-
-      local all_repos = vim.list_extend(vim.deepcopy(personal_items), pleo_repos)
 
       local config = {
         evaluate_single = true,
         items = {
-          all_repos,
-          worktrees_repos,
+          personal_items,
+          function() return generate_repositories_items(repo_path, 'Pleo') end,
+          function() return generate_worktrees_items(repo_path, 'Worktree\'s') end,
           tools,
           action_items,
         },
@@ -232,7 +219,7 @@ return {
           execute = function()
             local buffer_dir = vim.fn.expand("%:p:h")
             if buffer_dir and buffer_dir ~= "" then
-              vim.cmd("cd " .. buffer_dir)
+              vim.api.nvim_set_current_dir(buffer_dir)
               vim.notify("Changed directory to: " .. buffer_dir)
             else
               vim.notify("No buffer directory available", vim.log.levels.WARN)
@@ -249,20 +236,7 @@ return {
         },
         {
           name = "Open Dashboard",
-          execute = function()
-            -- Better error handling
-            local ok_snacks, snacks = pcall(require, 'snacks')
-            if ok_snacks and snacks.bufdelete then
-              snacks.bufdelete.all()
-            end
-
-            vim.cmd('NvimTreeClose')
-
-            local ok_starter, starter = pcall(require, 'mini.starter')
-            if ok_starter then
-              starter.open()
-            end
-          end,
+          execute = project.dashboard,
           require_input = false,
         },
       },

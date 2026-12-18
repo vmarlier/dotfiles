@@ -44,12 +44,12 @@ interfaces live with their [behavioural contracts](../nvim/behaviour.md).
 
 ## Read-only handover
 
-**Readiness checkpoint, 2026-12-18** (initial audit at `f89a727`).
-The documentation foundation, eight workflow areas and the approved
-worktree cleanup change are in place. Check local state separately; never
-include unrelated edits in a release.
+**Readiness checkpoint, 2026-12-18.** The owner accepted the dashboard
+workflow and requested a larger overlay for the `v1.8.0` release. Follow the
+[release rules](../AGENTS.md#neovim-releases) for future publications.
 
-- **Approved:** documentation, the [cleanup change](../nvim/behaviour.md#create-and-retire-a-worktree)
+- **Approved:** documentation, [project switching](../nvim/behaviour.md#select-a-working-context),
+  the [cleanup change](../nvim/behaviour.md#create-and-retire-a-worktree)
   and the [AI UI rule](../nvim/behaviour.md#terminal-and-ai). Keep global
   policy separate and durable editor notes outside the snapshot. Use Markdown and
   Git history. Revisit OpenSpec for significant multi-stage changes; defer
@@ -59,9 +59,10 @@ include unrelated edits in a release.
   protected rows; the main-only path still needs interactive confirmation.
   Runtime checks, actual worktree removal and other maintenance fixes require
   separate approval.
-- **Next:** [project switching](../nvim/behaviour.md#select-a-working-context)
-  is the next workflow under review. Keep other unresolved items visible
-  for the [owner review](../nvim/behaviour.md#owner-review).
+- **Next:** review the [UI options](../nvim/architecture.md#ui-review-proposals-not-approved)
+  with the owner before styling changes. Directory startup, overlay dismissal
+  and tree root synchronization have not been independently exercised. Keep
+  the [remaining workflow decisions](../nvim/behaviour.md#owner-review) separate.
 
 For a handover, start at [AGENTS.md](../AGENTS.md) with no prior chat.
 Identify local edits, trace one linked setting and one editor workflow to

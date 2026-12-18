@@ -44,8 +44,7 @@ return {
         },
         -- hijack the cursor in the tree to put it at the start of the filename
         hijack_cursor      = false,
-        -- updates the root directory of the tree on `DirChanged` (when your run `:cd` usually)
-        update_cwd         = true,
+        sync_root_with_cwd = true,
         -- show lsp diagnostics in the signcolumn
         diagnostics        = {
           enable = true,
@@ -79,28 +78,31 @@ return {
       return config
     end,
     config = function(_, config)
+      -- Resolve relative arguments before the tree can change the working directory.
+      local target = vim.fn.argc() == 1 and vim.fn.fnamemodify(vim.fn.argv(0), ":p")
       local tree = require("nvim-tree")
       tree.setup(config)
 
-      local function is_modified_buffer_open(buffers)
-        for _, v in pairs(buffers) do
-          if v.name:match("NvimTree_") == nil then
-            return true
-          end
-        end
-        return false
+      if target and vim.fn.isdirectory(target) == 1 then
+        vim.api.nvim_create_autocmd("VimEnter", {
+          once = true,
+          nested = true,
+          callback = function() require("utils.project").open(target) end,
+        })
       end
 
-      vim.api.nvim_create_autocmd("BufEnter", {
-        nested = true,
-        callback = function()
-          if
-              #vim.api.nvim_list_wins() == 1
-              and vim.api.nvim_buf_get_name(0):match("NvimTree_") ~= nil
-              and is_modified_buffer_open(vim.fn.getbufinfo({ bufmodified = 1 })) == false
-          then
-            vim.cmd("quit")
-          end
+      -- A directory argument can start in a lone tree. Only quit after an editor window closes.
+      vim.api.nvim_create_autocmd("WinClosed", {
+        callback = function(event)
+          local win = tonumber(event.match)
+          if vim.api.nvim_win_get_config(win).relative ~= "" then return end
+          if vim.bo[vim.api.nvim_win_get_buf(win)].filetype == "NvimTree" then return end
+          vim.schedule(function()
+            if #vim.api.nvim_list_wins() ~= 1 or vim.bo.filetype ~= "NvimTree" then return end
+            if #vim.fn.getbufinfo({ bufmodified = 1 }) == 0 then
+              vim.cmd("quit")
+            end
+          end)
         end,
       })
     end

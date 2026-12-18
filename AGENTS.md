@@ -46,6 +46,19 @@ for documentation; for configuration, run only applicable authorized checks.
 Never equate a static reading or successful startup with a working interactive
 workflow.
 
+## Neovim releases
+
+The owner manages Neovim releases. Write commit bodies with changelog context:
+the workflow affected, what changed and any shortcut or migration notes.
+Permission to commit and push does not by itself authorize a release.
+
+When the owner requests a release, check GitHub's latest published release
+and remote tags, not just local tags. Review the Neovim changes since that
+release, exclude unrelated local edits, and publish the approved `main`
+commit under a new `vX.Y.Z` tag with the same release title. Summarize
+user-visible changes, caveats and a **Full Changelog** comparison link.
+Verify the published release and tag point to the intended commit.
+
 ## Leave a recoverable checkpoint
 
 Record a decision, constraint, material finding or verification result in its
