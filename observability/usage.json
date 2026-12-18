@@ -1,0 +1,76 @@
+{
+  "title": "Local harness usage",
+  "uid": "local-harness-usage",
+  "schemaVersion": 39,
+  "editable": false,
+  "time": { "from": "now-24h", "to": "now" },
+  "refresh": "1m",
+  "panels": [
+    {
+      "id": 1,
+      "title": "Claude Code · tokens by model and type",
+      "description": "Input excludes cache reads and writes. Only opted-in runs are represented.",
+      "type": "bargauge",
+      "gridPos": { "x": 0, "y": 0, "w": 12, "h": 10 },
+      "datasource": { "type": "prometheus", "uid": "usage" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (model, type) (increase_pure(claude_code_token_usage[$__range]))",
+          "legendFormat": "{{model}} · {{type}}",
+          "instant": true, "range": false
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Copilot CLI · tokens by model and counter",
+      "description": "Cache and reasoning counters may overlap the main input/output counters. Do not add them together.",
+      "type": "bargauge",
+      "gridPos": { "x": 12, "y": 0, "w": 12, "h": 10 },
+      "datasource": { "type": "prometheus", "uid": "usage" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (model, kind) (label_replace(increase_pure({__name__=~\"gen_ai_client_inference_usage_.*\"}[$__range]) keep_metric_names, \"kind\", \"$1\", \"__name__\", \"gen_ai_client_inference_usage_(.*)\"))",
+          "legendFormat": "{{model}} · {{kind}}",
+          "instant": true, "range": false
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Claude Code · reported cost (not an invoice)",
+      "type": "stat",
+      "gridPos": { "x": 0, "y": 10, "w": 8, "h": 7 },
+      "datasource": { "type": "prometheus", "uid": "usage" },
+      "fieldConfig": { "defaults": { "unit": "currencyUSD", "decimals": 3 }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(increase_pure(claude_code_cost_usage[$__range]))",
+          "instant": true, "range": false
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Output tokens per interval",
+      "type": "timeseries",
+      "gridPos": { "x": 8, "y": 10, "w": 16, "h": 7 },
+      "datasource": { "type": "prometheus", "uid": "usage" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(increase_pure(claude_code_token_usage{type=\"output\"}[$__interval]))",
+          "legendFormat": "Claude Code"
+        },
+        {
+          "refId": "B",
+          "expr": "sum(increase_pure(gen_ai_client_inference_usage_output_tokens[$__interval]))",
+          "legendFormat": "Copilot CLI"
+        }
+      ]
+    }
+  ]
+}

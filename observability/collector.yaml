@@ -1,0 +1,48 @@
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  filter/usage:
+    error_mode: propagate
+    metric_conditions:
+      - 'resource.attributes["run"] == nil'
+      - 'not IsMatch(resource.attributes["run"], "^[0-9A-Fa-f-]{36}$$")'
+      - 'metric.type != METRIC_DATA_TYPE_SUM'
+      - 'metric.aggregation_temporality != AGGREGATION_TEMPORALITY_CUMULATIVE'
+      - 'not IsMatch(metric.name, "^(claude_code[.](token|cost)[.]usage|gen_ai[.]client[.]inference[.]usage[.]((cache_read[.]|cache_write[.])?input_tokens|(reasoning[.])?output_tokens))$$")'
+  transform/usage:
+    error_mode: propagate
+    metric_statements:
+      - context: resource
+        statements:
+          - keep_keys(resource.attributes, ["run"])
+      - context: scope
+        statements:
+          - set(scope.attributes, nil)
+      - context: datapoint
+        statements:
+          - set(datapoint.exemplars, nil)
+          - set(datapoint.attributes["model"], datapoint.attributes["gen_ai.request.model"]) where datapoint.attributes["gen_ai.request.model"] != nil
+      # Merge dimensions we don't retain within one export, never across CLI runs.
+      - context: metric
+        statements:
+          - aggregate_on_attributes("sum", ["model", "type"])
+
+exporters:
+  otlp_http:
+    endpoint: http://metrics:8428/opentelemetry
+  nop: {}
+
+service:
+  pipelines:
+    metrics:
+      receivers: [otlp]
+      processors: [filter/usage, transform/usage]
+      exporters: [otlp_http]
+    # Copilot can send traces alongside metrics. Acknowledge and discard.
+    traces:
+      receivers: [otlp]
+      exporters: [nop]

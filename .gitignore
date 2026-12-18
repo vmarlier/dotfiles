@@ -44,4 +44,12 @@ id_ed25519.pub
 # litellm secrets (real keys live locally only, see litellm-keys.env.example)
 litellm/litellm-keys.env
 
+# Only the public dashboard definition and runbook belong in Git.
+/observability/*
+!/observability/README.md
+!/observability/compose.yaml
+!/observability/collector.yaml
+!/observability/datasource.yaml
+!/observability/usage.json
+
 # End of https://www.gitignore.io/api/git,vim,linux

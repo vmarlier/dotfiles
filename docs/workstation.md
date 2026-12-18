@@ -16,6 +16,7 @@ documented.
 | Terminal and fonts | [Font files](../fonts/Fonts/) are copied without replacing existing files in `~/Library/Fonts`. [iTerm2 profiles](../iterm2/Profiles.json) and [colors](../iterm2/Colors.itermcolors) are manual exports. Check the active profile separately before proposing changes. |
 | External | A separate private checkout supplies `swenv` and completion. Local Kubernetes state, service credentials and installed tool data are not repository inputs for an audit. |
 | Local only | The installer copies the [environment template](../.env.tpl) once to `~/.env` and generates missing proxy keys. Real values stay off Git. The [proxy runbook](../litellm/README.md) owns LiteLLM startup, authentication and recovery. |
+| Optional | [Harness usage](../observability/README.md) is a separate Compose project, not part of Zsh, LiteLLM or the bootstrap. |
 
 ### Shell to editor
 
@@ -111,6 +112,8 @@ published at `349662f` with only Neovim changes. Follow the
   in the manifests. [Restore](#restore-review) now includes Neovim.
   Dependency declarations and simulated shell flow were checked, not a
   real clean-Mac installation.
+- **Observability:** the [synthetic pilot](../observability/README.md#pilot-evidence)
+  passed. The owner approved local deployment, not enabling real telemetry.
 - **Next:** verify the [restore](#restore-review) on a disposable Mac before relying
   on it. Tab behavior, directory startup, overlay dismissal and
   tree root synchronization have not been independently exercised in Neovim. Keep
