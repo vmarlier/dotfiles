@@ -1,4 +1,5 @@
 brew "asdf"
+brew "ansible"
 brew "k9s"
 brew "uv"
 brew "aws-sso-util"
@@ -59,9 +60,12 @@ brew "lefthook"
 brew "sql-formatter"
 brew "tree-sitter-cli"
 brew "hashicorp/tap/vault"
+brew "openspec"
 
 cask "bitwarden"
 cask "codex"
+cask "copilot-cli"
+cask "crest-browser"
 cask "flutter"
 cask "orbstack"
 
