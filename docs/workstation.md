@@ -76,7 +76,8 @@ repeat and recovery after injected failures covered all 11 links, asdf pin
 registration, private file modes, preserved files and the 12 Mason arguments.
 Conflicts and missing prerequisites stopped the run. macOS tools, downloads,
 package managers and Neovim were stubbed; this does not validate actual
-installs, native builds or editor startup. Test those on a disposable Mac.
+installs, native builds or editor startup. The owner deferred a real restore
+until a workstation actually needs rebuilding; no separate rehearsal is planned.
 
 The source still assumes a particular account in Zsh paths. On another
 account review those paths, private completion, SSH, Git settings, iTerm2
@@ -84,7 +85,8 @@ profile, local secrets and desktop apps separately. Do not source Zsh as
 a test: startup writes global Git configuration.
 
 Check the exact revision and local Brewfile changes before restoring another
-machine. Copilot CLI is a separate prerequisite for the proxy workflow.
+machine. The Brewfile declares [Copilot CLI as a cask](https://formulae.brew.sh/cask/copilot-cli).
+Declaring OpenSpec as a workstation tool does not adopt it for this repository.
 
 Editor-specific risks, including plugin reproducibility, live in the
 [architecture map](../nvim/architecture.md); worktree safety and conflicting
@@ -112,12 +114,18 @@ published at `349662f` with only Neovim changes. Follow the
   in the manifests. [Restore](#restore-review) now includes Neovim.
   Dependency declarations and simulated shell flow were checked, not a
   real clean-Mac installation.
-- **Observability:** the [synthetic pilot](../observability/README.md#pilot-evidence)
-  passed. The owner approved local deployment, not enabling real telemetry.
-- **Next:** verify the [restore](#restore-review) on a disposable Mac before relying
-  on it. Tab behavior, directory startup, overlay dismissal and
-  tree root synchronization have not been independently exercised in Neovim. Keep
-  the [remaining workflow decisions](../nvim/behaviour.md#owner-review) separate.
+- **Observability:** v1.11.0 was deployed on OrbStack. The
+  [privacy check](../observability/README.md#privacy-check) covered synthetic
+  data only. Real telemetry remains off pending separate approval.
+- **Editor:** the [isolated run](../nvim/architecture.md#isolated-run)
+  verified project switching, server attachment, the [approved Terraform
+  default](../nvim/behaviour.md#language-assistance) and repeat saves on
+  fixtures. The redundant netrw hook was disabled. The owner-approved
+  BasedPyright, Ruff and `tofu-ls` were installed via Homebrew.
+- **Next:** the [LSP fixes](../nvim/behaviour.md#language-assistance) are
+  for `main` without a release. Interactive completion, terminal key
+  delivery and remote Flux schemas remain unverified.
+  Keep [remaining workflow decisions](../nvim/behaviour.md#owner-review) separate.
 
 For a handover, start at [AGENTS.md](../AGENTS.md) with no prior chat.
 Identify local edits, trace one linked setting and one editor workflow to
