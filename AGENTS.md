@@ -51,6 +51,17 @@ for documentation; for configuration, run only applicable authorized checks.
 Never equate a static reading or successful startup with a working interactive
 workflow.
 
+## Keep the installer in step
+
+`install.sh` must always restore a working workstation. Any change that adds,
+renames or removes a linked file, package, runtime, plugin, secret or
+Keychain item, optional repository, or manual prerequisite must update
+`install.sh` (links, checks, `--apply` steps and final manual-step notes) and
+[the workstation map](docs/workstation.md) in the same change. Validate with
+`bash -n install.sh` and, once authorized, `bash install.sh --check`. State
+what you could not verify. Optional private repositories, such as
+`sre-workstation`, stay behind an explicit Y/N prompt.
+
 ## Neovim releases
 
 The owner manages Neovim releases. Write commit bodies with changelog context:

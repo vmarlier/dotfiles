@@ -14,6 +14,8 @@ repo="$root/dotfiles"
 backups="$root/backups"
 custom="${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}/plugins"
 keys="$repo/litellm/litellm-keys.env"
+sre="$root/sre-workstation"
+KEYCHAIN_SERVICES=(github-pat grafana-token env0-api-key env0-api-secret)
 
 die() { echo "Error: $*" >&2; exit 1; }
 
@@ -144,9 +146,41 @@ nvim_dependencies() {
     nvim --headless -l "$repo/nvim/install.lua" "${NVIM_MASON[@]}"
 }
 
+keychain_report() {
+    local service
+    for service in "${KEYCHAIN_SERVICES[@]}"; do
+        # Without -w or -g this prints no secret.
+        security find-generic-password -a "$USER" -s "$service" >/dev/null 2>&1 ||
+            echo "Keychain: missing item: $service (see docs/workstation.md)"
+    done
+}
+
+sre_workstation() {
+    if [[ -d "$sre/.git" ]]; then
+        return 0
+    elif [[ $1 == inspect ]]; then
+        echo "Optional: sre-workstation is not cloned; --apply asks before cloning it."
+        return 0
+    elif [[ -e "$sre" ]]; then
+        die "Conflicting destination: $sre"
+    elif [[ ! -t 0 ]]; then
+        echo "Skipping sre-workstation: no terminal to ask for confirmation."
+        return 0
+    fi
+    local answer
+    read -r -p "Clone your private sre-workstation repository to $sre? [y/N] " answer
+    if [[ $answer == [yY] ]]; then
+        git clone git@github.com:vmarlier/sre-workstation.git "$sre"
+        # Its pre-commit hook needs gitleaks, which the Brewfile installs.
+        git -C "$sre" config core.hooksPath .githooks
+    fi
+}
+
 links inspect
 plugins inspect
 nvim_dependencies inspect
+keychain_report
+sre_workstation inspect
 for file in "$HOME/.env" "$keys"; do
     [[ ! -L "$file" && ( ! -e "$file" || -f "$file" ) ]] ||
         die "Expected a regular local file: ${file##*/}"
@@ -216,8 +250,10 @@ if ! command -v claude >/dev/null; then
     curl -fsSL https://claude.ai/install.sh | bash
 fi
 npm install -g lat.md
+sre_workstation install
 
 echo -e "\n--- Manual Steps Required ---"
+echo "Store missing secrets in the Keychain (security add-generic-password -U -a \"\$USER\" -s <service> -w); services and steps are in docs/workstation.md."
 echo "Download manually: Arc, ITERM2, RECTANGLE, DASH, DisplayLink Manager, Find My, Jabra Direct, Logi Options+, Logitech G Hub, NordVPN, pgAdmin4, Proton Drive, Proton Mail, Proton Authenticator, Proton Pass, qBittorrent, RayCast, Signal, Stocks, VLC, Yaak, What's app, Zoom, KeepingYouAwake, FlyCut"
 echo "Review Settings, Finder sidebar, Dock settings, Widgets.."
 echo "Review SSH configuration, remaining prerequisites and package ownership in docs/workstation.md."

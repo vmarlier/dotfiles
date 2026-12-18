@@ -15,6 +15,7 @@ documented.
 | Git and SSH | [Git settings](../git/.gitconfig) and [SSH config](../ssh/config) are manual references, not installer targets. Review identity, URL rewriting and host-specific paths locally. Do not copy credentials, keys or personal values into documentation. |
 | Terminal and fonts | [Font files](../fonts/Fonts/) are copied without replacing existing files in `~/Library/Fonts`. [iTerm2 profiles](../iterm2/Profiles.json) and [colors](../iterm2/Colors.itermcolors) are manual exports. Check the active profile separately before proposing changes. |
 | External | A separate private checkout supplies `swenv` and completion. Local Kubernetes state, service credentials and installed tool data are not repository inputs for an audit. |
+| Optional | `install.sh --apply` asks Y/N (default N, skipped without a terminal) before cloning the private `sre-workstation` repository next to this checkout and enabling its `.githooks` pre-commit hook (needs `gitleaks`, from the Brewfile). `--check` reports whether it is present and which Keychain items are missing, without reading secrets. |
 | Local only | The installer copies the [environment template](../.env.tpl) once to `~/.env` and generates missing proxy keys. Real values stay off Git. The [proxy runbook](../litellm/README.md) owns LiteLLM startup, authentication and recovery. |
 | Optional | [Harness usage](../observability/README.md) is a separate Compose project, not part of Zsh, LiteLLM or the bootstrap. |
 
@@ -27,6 +28,38 @@ settings, Starship and [title hooks](../zsh/.tab_title.zsh). `EDITOR` and
 command and can include Kubernetes context. [Neovim](../nvim/architecture.md)
 writes its own directory title. The tracked Powerlevel10k file is not sourced
 by this startup path; that is not authorization to remove it.
+
+### Secrets in the Keychain
+
+[Exports](../zsh/.zsh_export.zshrc) source `~/.env` with `set -a`, so every
+variable in it is exported. The [template](../.env.tpl) keeps values out of
+Git by reading them from the macOS Keychain
+(`security find-generic-password -a "$USER" -s <service> -w`). A missing item
+yields an empty variable, and `TF_TOKEN_api_env0_com` is only set when both
+env0 values exist. `GITHUB_PERSONAL_ACCESS_TOKEN` follows the same pattern
+directly in exports (service `github-pat`).
+
+| Variable | Keychain service |
+| --- | --- |
+| `GRAFANA_TOKEN` | `grafana-token` |
+| `ENV0_API_KEY` | `env0-api-key` |
+| `ENV0_API_SECRET` | `env0-api-secret` |
+| `TF_TOKEN_api_env0_com` | derived from the two env0 values (base64 of `key:secret`) |
+| `GITHUB_PERSONAL_ACCESS_TOKEN` | `github-pat` |
+
+Store or rotate a value without putting it in shell history; the command
+prompts for the secret:
+
+```sh
+security add-generic-password -U -a "$USER" -s grafana-token -w
+```
+
+Use the same command with another service name for each secret. Check that an
+item exists without printing it: `security find-generic-password -a "$USER" -s grafana-token >/dev/null && echo ok`.
+The installer copies the template only when `~/.env` is missing, so on an
+existing machine append the new block from the template to `~/.env` by hand
+and open a new shell. To add a secret, add its line to the template, add a
+row above and store its Keychain item.
 
 ### Package ownership
 
