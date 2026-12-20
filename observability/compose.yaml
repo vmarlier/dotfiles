@@ -1,42 +1,32 @@
-name: harness-usage
+name: agent-telemetry
 
 services:
-  collector:
-    image: otel/opentelemetry-collector-contrib:0.167.0
-    command: ["--config=/etc/otelcol/config.yaml"]
+  dashboard:
+    image: local/agent-telemetry:2.4.0
+    build:
+      context: .
+    init: true
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
     ports:
-      - "127.0.0.1:4318:4318"
+      - "127.0.0.1:3100:3100"
     volumes:
-      - ./collector.yaml:/etc/otelcol/config.yaml:ro
-    depends_on: [metrics]
+      - ledger:/data
+    tmpfs:
+      - /tmp:mode=1777,size=1g
+    networks: [local]
+    stop_grace_period: 60s
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:3100/api/health', timeout=5).read()"]
+      interval: 15s
+      timeout: 10s
+      start_period: 180s
+      retries: 3
 
-  metrics:
-    image: victoriametrics/victoria-metrics:v1.158.0
-    command:
-      - -storageDataPath=/data
-      - -retentionPeriod=14d
-      - -usePromCompatibleNaming
-      - -opentelemetry.promoteScopeMetadata=false
-    volumes:
-      - metrics:/data
-
-  grafana:
-    image: grafana/grafana:13.4.0
-    ports:
-      - "127.0.0.1:3100:3000"
-    environment:
-      GF_SECURITY_ADMIN_PASSWORD: "${HARNESS_GRAFANA_PASSWORD:?Set a local Grafana password}"
-      GF_AUTH_ANONYMOUS_ENABLED: "false"
-      GF_USERS_ALLOW_SIGN_UP: "false"
-      GF_ANALYTICS_REPORTING_ENABLED: "false"
-      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
-      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
-      GF_PLUGINS_PREINSTALL_DISABLED: "true"
-      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /dashboards/usage.json
-    volumes:
-      - ./datasource.yaml:/etc/grafana/provisioning/datasources/usage.yaml:ro
-      - ./usage.json:/dashboards/usage.json:ro
-    depends_on: [metrics]
+networks:
+  local: {}
 
 volumes:
-  metrics:
+  ledger:

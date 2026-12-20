@@ -17,9 +17,8 @@ alias kgetpdb="kubectl get pdb -A -o json | jq -r '.items[] | select(.status.dis
 alias kaf="kubectl apply -f"
 alias kdf="kubectl delete -f"
 
-### others ###
-alias claud="tokview wrap claude"
-alias claude="tokview wrap claude"
+### Harness shorthand ###
+alias claud=claude
 
 ###
 alias grep="rg"

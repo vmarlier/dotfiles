@@ -141,7 +141,8 @@ establish intent.
   remain (owner removed the Copilot and Claude Code groups, 2026-12-18). The
   buffer picker moved from `Tab b` to `,B`; `Tab l K` was a duplicate of
   `Tab l t`. [Shell aliases](../zsh/.zsh_aliases.zshrc)
-  mark the wrapped CLIs.
+  retain `claud` as a shorthand for native `claude`; harness commands no
+  longer use telemetry wrappers.
 - **Verified (PTY):** `Tab t` reopened the same shell job. `Tab T` started
   a distinct job that survived `,k` and `,l`. Both accepted Alt-Space
   (Escape followed by Space) to leave input. The native shell exited cleanly.

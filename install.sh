@@ -188,12 +188,26 @@ sre_workstation inspect
 file="$HOME/.env"
 [[ ! -L "$file" && ( ! -e "$file" || -f "$file" ) ]] ||
     die "Expected a regular local file: ${file##*/}"
-for tool in asdf brew claude codex copilot kubectl orb starship tokview uv; do
+# Grouped by purpose, sorted within each group.
+for tool in \
+    asdf brew curl python3 starship uv \
+    git \
+    kubectl \
+    claude codex copilot opencode \
+    orb; do
     command -v "$tool" >/dev/null || echo "Not on PATH: $tool"
 done
 for plugin in zsh-autosuggestions zsh-syntax-highlighting; do
     [[ -d "$custom/$plugin" ]] || echo "Would install Oh My Zsh plugin: $plugin"
 done
+for definition in Dockerfile compose.yaml container_main.py empty.json manage.py; do
+    [[ -f "$repo/observability/$definition" ]] || die "Missing AgentTelemetry definition: $definition"
+done
+if command -v python3 >/dev/null; then
+    python3 "$repo/observability/manage.py" check
+else
+    echo "AgentTelemetry: Python 3 is needed for the optional dashboard management helper."
+fi
 if [[ $mode == --check ]]; then
     echo "Preflight only. Review manual prerequisites and private access in docs/workstation.md."
     exit 0
@@ -226,9 +240,6 @@ for plugin in zsh-autosuggestions zsh-syntax-highlighting; do
         git clone --depth 1 "https://github.com/zsh-users/$plugin.git" "$custom/$plugin"
     fi
 done
-if ! command -v tokview >/dev/null; then
-    uv tool install token-viewer
-fi
 
 mkdir -p ~/.config ~/.kube ~/.aws ~/go ~/.local/bin ~/.claude ~/.copilot ~/Library/Fonts
 if [[ ! -e "$HOME/.env" ]]; then
@@ -257,3 +268,4 @@ echo "Store missing secrets in the Keychain (security add-generic-password -U -a
 echo "Download manually: Arc, ITERM2, RECTANGLE, DASH, DisplayLink Manager, Find My, Jabra Direct, Logi Options+, Logitech G Hub, NordVPN, pgAdmin4, Proton Drive, Proton Mail, Proton Authenticator, Proton Pass, qBittorrent, RayCast, Signal, Stocks, VLC, Yaak, What's app, Zoom, KeepingYouAwake, FlyCut"
 echo "Review Settings, Finder sidebar, Dock settings, Widgets.."
 echo "Review SSH configuration, remaining prerequisites and package ownership in docs/workstation.md."
+printf 'Optional AgentTelemetry dashboard: python3 "%s/observability/manage.py" up (builds a container and reads local histories; see observability/README.md).\n' "$repo"

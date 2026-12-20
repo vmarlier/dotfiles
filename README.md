@@ -8,7 +8,7 @@ Neovim, with development tools managed through Homebrew and asdf.
 - [Workstation layout, maintenance risks and handover](docs/workstation.md)
 - [Neovim architecture](nvim/architecture.md) and [editing workflows](nvim/behaviour.md)
 - [asdf version file](asdf/README.md)
-- [Optional local harness usage dashboard](observability/README.md)
+- [Optional AgentTelemetry dashboard](observability/README.md)
 - [Repository instructions for agents](AGENTS.md)
 
 ## Workstation bootstrap
@@ -29,7 +29,7 @@ The default is **check only**. Read [install.sh](install.sh) and the
 `bash install.sh --apply`. Apply can clone private backups, execute remote
 installers, request administrator access, install tools and create local
 files and links. It also runs the [Neovim restore](nvim/architecture.md#workstation-restore)
-headlessly. It does not start the proxy or dashboard.
+headlessly. It does not start the AgentTelemetry dashboard.
 
 ## Neovim
 

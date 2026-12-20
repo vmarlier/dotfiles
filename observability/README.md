@@ -1,180 +1,155 @@
-# Local harness usage
+# Local harness usage with AgentTelemetry
 
-For Claude or Codex alone, start with the existing `tokview` workflow.
-This optional OrbStack project compares **new, opted-in Claude Code and
-Copilot CLI runs** without changing their model routing or importing history.
-No Codex or Gemini
-adapter yet. Token categories differ; these are not subscription balances,
-Copilot credits or billable totals.
+[AgentTelemetry](https://github.com/uttamdeb/agent-telemetry) replaces the
+Grafana, OpenTelemetry Collector and VictoriaMetrics project. It reads saved
+Claude Code, Codex, Copilot CLI and OpenCode histories and serves its own UI
+at [http://127.0.0.1:3100](http://127.0.0.1:3100). Harness commands need no
+wrappers, OTEL exports or shared-daemon changes.
 
-## Architecture and confidentiality
+**Owner-approved, 2026-12-20:** retire the former stack and integrate this
+replacement as an optional OrbStack container. The source is pinned to
+AgentTelemetry 2.4.0, commit `d487ec62d55744c825ca26a4773521e09ee187d7`, with
+an archive checksum in the [Dockerfile](Dockerfile). The Python base image
+is also pinned by digest. Python 3.14 reads
+compressed Codex rollouts without an extra dependency. Updating the upstream
+revision requires reviewing and changing the archive URL and checksum together.
 
-- [Compose](compose.yaml) publishes Grafana on `127.0.0.1:3100` and OTLP/HTTP
-  on `127.0.0.1:4318`. No host mounts of home, logs or credentials. Only
-  the metrics database has a persistent volume (14-day retention target).
-  Grafana uses a [provisioned source](datasource.yaml) and a read-only
-  [home dashboard](usage.json); UI changes are disposable.
-- The [collector](collector.yaml) separates the clients from storage.
-  It discards traces, has no log pipeline and forwards only selected
-  cumulative usage counters, with model, type and a random per-launch
-  `run` label. Removing that label would mix concurrent counters. The
-  dashboard uses VictoriaMetrics' `increase_pure` per series before summing.
-- **Privacy boundary:** Claude may still send email or other identifiers
-  to the local collector. Copilot can send trace metadata. Filtering before
-  storage is not the same as preventing transmission. Do not enable if
-  local processing is unacceptable. Use only on a trusted Mac: ingestion
-  is unauthenticated, containers can reach each other and OrbStack can
-  expose container domains independently of Docker's published ports.
-- **Public checkout:** [Git ignores new files by default](../.gitignore)
-  in this directory except the runbook, Compose definition, collector
-  configuration, datasource and dashboard definition.
-  Never commit exports, logs, volumes, populated `.env` files or credentials.
-  Avoid printing rendered Compose configuration with a real password.
+## Start, stop and restore
 
-## Pilot evidence
-
-On 2026-12-18 the owner approved synthetic data only. A separate OrbStack
-Compose project with temporary in-memory storage loaded the Grafana home
-dashboard. Its five queries returned 60 Claude and 30 Copilot output tokens,
-$0.25 simulated Claude cost and matching interval counts across two runs.
-Private test labels, an unrelated metric, a malformed run ID and a delta
-sample did not reach the results. The pilot was stopped. This does not verify
-real client exports, UI rendering, long-term retention or billing accuracy.
-
-A second isolated pre-release run followed Grafana's home redirect and
-queried all five targets from the served dashboard. Synthetic output counts
-of 42 and 30 and a simulated cost of $0.25 matched. The pilot used temporary
-storage and was removed before deployment.
-
-## Privacy check
-
-On 2026-12-18 an isolated copy of the collector and VictoriaMetrics used
-temporary storage and separate loopback ports. Three synthetic cumulative
-series survived. Exported data labels were limited to `run`, `model` and
-`type`. Test markers for email, user, host, repository, prompt, scope and
-exemplars were absent from the exported series and test service logs. The
-collector accepted a synthetic trace for discard and had no logs endpoint.
-The test project was removed. No real client session was used.
-
-**Limit:** this verifies filtering on the tested inputs, not anonymity.
-Custom `model` and `type` values survived verbatim. Never use internal project
-or customer names as model aliases. The collector receives data before
-filtering. [Claude Code](https://code.claude.com/docs/en/monitoring-usage)
-includes a persistent `user.id` and, when available, `user.email` even with
-session and account IDs disabled. Copilot CLI can send trace metadata.
-
-Before a real pilot, confirm the effective destination and headers in the
-actual launching shell and any managed policies. Check Claude's `/status`
-for an organization-selected destination. In Copilot CLI check for a file
-exporter, `telemetry.captureContent`, individual `telemetry.capture.*`
-overrides (including identity) and organization policy; the environment
-variable alone does not guarantee redaction. Do not export if the destination
-or content settings cannot be confirmed. The synthetic check did not verify
-client policies, error-path logging or OrbStack domain access.
-
-A follow-up on 2026-12-18 confirmed Grafana health, anonymous dashboard
-rejection and loopback port publication. A disposable stack with separate
-ports and temporary storage returned the expected results for all five
-queries across two synthetic runs. Five series retained only `run`, `model`
-and `type` as data labels. No samples were sent to persistent storage.
-
-## Local deployment
-
-The `harness-usage` project runs separately from the synthetic pilot. From
-this directory, use its private Compose environment file outside Git. On
-a new machine create `~/.config/harness-usage/grafana.env` with mode `0600`
-in a private directory and set `HARNESS_GRAFANA_PASSWORD` to a unique random
-password. Docker administrators can see container environment variables.
-Do not print resolved Compose configuration or commit the file.
+Prerequisites: macOS, OrbStack running locally, Docker Compose with BuildKit,
+and Python 3 for the small management helper. Homebrew already declares
+OrbStack and Python; no native AgentTelemetry install or upstream clone is
+needed. From this checkout:
 
 ```sh
-unset HARNESS_GRAFANA_PASSWORD
-docker --context orbstack compose --env-file "$HOME/.config/harness-usage/grafana.env" -p harness-usage up -d
-docker --context orbstack compose --env-file "$HOME/.config/harness-usage/grafana.env" -p harness-usage ps
+python3 observability/manage.py check
+python3 observability/manage.py up
+python3 observability/manage.py status
 ```
 
-Open [Grafana](http://127.0.0.1:3100) as `admin`. On macOS, copy the
-password without printing it with
-`cut -d= -f2- "$HOME/.config/harness-usage/grafana.env" | tr -d '\n' | pbcopy`.
-Use `stop` in place of `ps` to stop the stack without removing data. Run
-`up -d` again to resume. Deployment alone does not enable client exports.
-Do not use the pilot on the same ports while this stack is running.
+`check` inspects source-path presence and public definitions only. It does
+not call Docker or read histories or credentials. `up` downloads the Python
+base image and checksum-pinned public source, builds the image as your UID/GID,
+creates a dedicated network and ledger volume, and starts the dashboard. It
+then reads the selected histories. Obtain approval before runtime checks or
+real-history processing when an agent performs these operations.
 
-## Repeat a synthetic check
-
-Obtain approval before starting. Starting the project downloads three
-images and creates containers, a network and a volume. Use a local OrbStack
-Docker context, not a remote daemon. From this directory in Zsh, supply a
-unique, temporary Grafana admin password (visible to Docker administrators):
-
-```zsh
-read -rs 'HARNESS_GRAFANA_PASSWORD?Local Grafana password: '
-export HARNESS_GRAFANA_PASSWORD
-docker --context orbstack compose --env-file /dev/null -p harness-usage-pilot up -d
-docker --context orbstack compose --env-file /dev/null -p harness-usage-pilot ps
-```
-
-Open [Grafana](http://127.0.0.1:3100) as `admin`. Check the home dashboard
-and send one synthetic cumulative sample, not a real session:
+The first parse may take a while. The health check allows three minutes for
+startup. Parsing refreshes every 30 seconds; UI refresh follows upstream's
+own controls. Open the dashboard in your browser after the container is
+healthy. Its filters, usage semantics and estimated costs are upstream's UI.
 
 ```sh
-curl -fsS http://127.0.0.1:4318/v1/metrics -H 'Content-Type: application/json' -d "{
-  \"resourceMetrics\":[{\"resource\":{\"attributes\":[
-    {\"key\":\"run\",\"value\":{\"stringValue\":\"$(uuidgen)\"}},
-    {\"key\":\"test.private\",\"value\":{\"stringValue\":\"discard-me\"}}
-  ]},\"scopeMetrics\":[{\"metrics\":[{
-    \"name\":\"claude_code.token.usage\",\"sum\":{
-      \"aggregationTemporality\":2,\"isMonotonic\":true,\"dataPoints\":[{
-        \"timeUnixNano\":\"$(date +%s)000000000\",\"asInt\":\"42\",
-        \"attributes\":[{\"key\":\"type\",\"value\":{\"stringValue\":\"output\"}},
-          {\"key\":\"model\",\"value\":{\"stringValue\":\"synthetic\"}},
-          {\"key\":\"test.private\",\"value\":{\"stringValue\":\"discard-me\"}}]
-      }]
-    }
-  }]}]}]
-}"
+python3 observability/manage.py stop  # retain container and ledger
+python3 observability/manage.py up    # rebuild/recreate when needed, retain ledger
+python3 observability/manage.py down  # remove container/network, retain ledger
 ```
 
-Expect 42 synthetic output tokens. Inspect `claude_code_token_usage` in
-Explore: only `run`, `model` and `type` should remain as data labels.
-Repeat with `gen_ai.client.inference.usage.output_tokens` for Copilot and
-an unrelated metric name to verify rejection. Check counter increments
-and concurrent runs before trusting totals. Synthetic runs remain visible
-until expiry. Stop without deleting data:
+The Compose project is `agent-telemetry`; the ledger is the named volume
+`agent-telemetry_ledger`. Automatic restart is enabled after deployment.
+`install.sh --check` calls the static preflight; `--apply` reports this manual
+start command rather than processing histories during workstation bootstrap.
+Use `manage.py` for runtime operations so source mounts and build identity
+are generated consistently. The helper uses the local `orbstack` context
+and ignores Compose environment files. It never prints resolved configuration.
 
-```sh
-docker --context orbstack compose --env-file /dev/null -p harness-usage-pilot down
-unset HARNESS_GRAFANA_PASSWORD
-```
+## Source and data boundaries
 
-## Real usage requires separate approval
+[The helper](manage.py) mounts only existing source locations. Missing
+sources are skipped without creating host directories. `--home PATH` allows
+an explicit alternative source home, including disposable test fixtures.
 
-Review existing telemetry settings, headers, endpoints, content capture and
-managed overrides first. An empty shell environment does not rule out managed
-exports. **Stop if a policy supplies an endpoint or authentication headers.**
-Do not redirect those headers to a local collector or override an existing
-exporter. Check Copilot's `telemetry.headersProvider` as well as static headers.
-Examples are per process, **not** global exports or shell startup edits:
+| Harness | Read-only sources relative to that home |
+| --- | --- |
+| Claude Code | `.claude/projects` |
+| Codex | `.codex/sessions`, `.codex/archived_sessions`, optional `.codex/session_index.jsonl` |
+| Copilot CLI | `.copilot/session-state` |
+| OpenCode | `.local/share/opencode` and legacy `.opencode`, only when they contain `opencode.db` |
 
-```sh
-env CLAUDE_CODE_ENABLE_TELEMETRY=1 OTEL_METRICS_EXPORTER=otlp \
-  OTEL_LOGS_EXPORTER=none OTEL_TRACES_EXPORTER=none \
-  OTEL_METRICS_INCLUDE_ACCOUNT_UUID=false OTEL_METRICS_INCLUDE_SESSION_ID=false \
-  OTEL_METRICS_INCLUDE_REPOSITORY=false OTEL_RESOURCE_INCLUDE_HOST=false \
-  OTEL_EXPORTER_OTLP_METRICS_ENDPOINT=http://127.0.0.1:4318/v1/metrics \
-  OTEL_EXPORTER_OTLP_METRICS_PROTOCOL=http/protobuf \
-  OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE=cumulative \
-  OTEL_RESOURCE_ATTRIBUTES="run=$(uuidgen)" tokview wrap claude
+OpenCode uses directory mounts to keep its SQLite database, WAL and SHM
+replacements visible. Its `auth.json`, when present at container creation,
+is hidden behind the public empty JSON file. Recreate the container after
+adding/changing source locations or authentication-file presence. The
+OpenCode directory also contains metadata beyond usage; it is broader than
+the other history-only mounts. No whole home, Docker socket, shell environment,
+Claude settings, Codex config/auth or Copilot config is mounted. Source
+histories can themselves contain prompts, replies, project names and paths.
 
-env COPILOT_OTEL_ENABLED=true COPILOT_OTEL_EXPORTER_TYPE=otlp-http \
-  OTEL_INSTRUMENTATION_GENAI_CAPTURE_CONTENT=NO_CONTENT \
-  OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318 \
-  OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf \
-  OTEL_RESOURCE_ATTRIBUTES="run=$(uuidgen)" copilot
-```
+The ledger in `/data` contains private aggregates and retained history. Treat
+it as durable user data: do not run `--rebuild`, delete the cache, remove its
+volume or commit exports. Back up the volume before upstream changes; usage
+whose original logs were deleted may exist only in this ledger. Raw source
+histories remain on the host. Mutable application state is separate from the
+read-only image; capabilities are dropped and the process is unprivileged.
 
-Compare one known session per harness with its own usage report. Check
-short sessions and final flush, model labels and cache breakdown. Missing
-data is not zero usage. See [Claude metrics](https://code.claude.com/docs/en/monitoring-usage),
-the installed Copilot CLI monitoring guide and
-[VictoriaMetrics OTLP ingestion](https://docs.victoriametrics.com/victoriametrics/integrations/opentelemetry/).
+The service has **no login**. Port 3100 is published only on host loopback;
+its dedicated container network has no other services. The in-container
+listener uses `0.0.0.0:3100` for Docker forwarding. Keep host and container
+ports equal because upstream validates HTTP Host/Origin against its listener.
+Do not enable OrbStack domain exposure, tunnels or LAN publication for it.
+Other local users with access to loopback can reach the dashboard.
+
+## Limits
+
+- This is history-based usage, including prior sessions, rather than only
+  opted-in new launches. Costs are estimates, not subscription invoices.
+- Tool log availability and upstream parser support determine completeness.
+  Upstream may show recorded, partial, estimated or unavailable usage.
+- Copilot editor/VS Code enrichment, Claude Desktop and other harness sources
+  are not mounted by this integration; Copilot CLI session-state is included.
+- The [container launcher](container_main.py) adapts only OpenCode SQLite
+  reads. When upstream detects a database/WAL change, it copies both to a
+  private temporary directory, verifies their size/inode/mtime stayed stable,
+  and opens the copy read-only. SQLite builds its own WAL index there. Source
+  SHM files are never copied or written. An unstable snapshot fails visibly;
+  upstream keeps the last valid ledger entry and retries on a later refresh.
+  Copies are deleted when the connection closes. `/tmp` is a 1 GiB tmpfs,
+  so a database plus WAL larger than that requires an explicit capacity change.
+  This copy cost applies only when source signatures change. Parser and UI
+  refresh intervals both contribute to visible update delay.
+- Host project directories and harness executables are not available in the
+  container. Native apps, account lookups, project inspection, process/server
+  controls and source-file editing are outside this container integration.
+- Outbound networking is available for upstream's explicit optional actions;
+  ordinary history parsing requires no external service. Device sharing is
+  not published. Source/image updates happen through the reviewed Dockerfile
+  and `manage.py up`, not the upstream self-update UI.
+
+## Migration and verification
+
+The former collector config, datasource and dashboard are removed from Git.
+The shell retains `claud` as a plain shorthand for `claude`; native commands
+receive no telemetry settings. Existing terminal shells and harness processes
+retain their old definitions/environment until replaced. Open a new terminal.
+
+The migration removes only the exact local `[otel]` table introduced by this
+work from `~/.codex/config.toml`, preserving unrelated configuration. Any
+managed or independently configured telemetry remains outside this migration.
+The old `harness-usage` containers/network are retired without deleting their
+metrics volume or private Grafana environment file. Those are no longer used
+by the replacement. No histories are migrated from VictoriaMetrics; the new
+app rebuilds its initial view from available harness histories.
+
+**Verified, 2026-12-20:** the owner approved isolated validation and live
+cutover. The pinned image parsed synthetic histories for all four sources;
+health, the dashboard page/API, read-only source mounts, the OpenCode auth
+mask, live SQLite WAL updates and ledger recovery after restart passed.
+Synthetic containers, network and ledger volume were removed. The native
+SQLite reader missed the synthetic live update over a complete refresh
+window; the snapshot adapter passed that same case. OrbStack did not publish
+ports on an `internal` network, so deployment uses a dedicated bridge with
+loopback-only publication.
+
+The live replacement reports version 2.4.0 and is healthy. All four harnesses
+are present in its parsed records, with no reported parser or ledger errors;
+the dashboard page returns HTTP 200. Its root filesystem is read-only, the
+process is unprivileged and restart policy is `unless-stopped`. Retired
+`harness-usage` containers/network are gone; `harness-usage_metrics` remains.
+The exact migration-owned local Codex OTEL table was removed, preserving
+other settings and file mode. The former Grafana environment file is untouched.
+
+Installer preflight, Bash/Zsh/Python syntax, local documentation links and
+`git diff --check` passed. Browser rendering and every interactive upstream
+feature were not exercised. This verifies ingestion and deployment, not
+billing accuracy or every future log-schema change. Old verification results
+for the retired stack remain available in Git history.

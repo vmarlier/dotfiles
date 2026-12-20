@@ -17,7 +17,7 @@ documented.
 | External | A separate private checkout supplies `swenv` and completion. Local Kubernetes state, service credentials and installed tool data are not repository inputs for an audit. |
 | Optional | `install.sh --apply` asks Y/N (default N, skipped without a terminal) before cloning the private `sre-workstation` repository next to this checkout and enabling its `.githooks` pre-commit hook (needs `gitleaks`, from the Brewfile). `--check` reports whether it is present and which Keychain items are missing, without reading secrets. |
 | Local only | The installer copies the [environment template](../.env.tpl) once to `~/.env`. Real values stay off Git. |
-| Optional | [Harness usage](../observability/README.md) is a separate Compose project, not part of Zsh or the bootstrap. |
+| Optional | [AgentTelemetry](../observability/README.md) is a pinned, optional OrbStack container with its own UI on loopback port 3100. Read-only harness histories feed a private persistent ledger. The bootstrap checks definitions/source-path presence and prints the separate start command; it never starts history processing. |
 
 ### Shell to editor
 
@@ -91,8 +91,7 @@ secret values, test private access or predict remote install success.
 `~/.config/nvim` profile. It uses the current checkout **including unstaged manifests**. It
 doesn't pull either repository. A missing private checkout requires the
 expected SSH key and GitHub access. Apply runs Brew Bundle without requested
-upgrades, clones missing Oh My Zsh and its two external plugins, installs
-missing `tokview` via `uv tool install token-viewer`, creates links and
+upgrades, clones missing Oh My Zsh and its two external plugins, creates links and
 local files, copies missing fonts and installs the remaining asdf pins
 from home with the Brew prefix first. The [Neovim restore](../nvim/architecture.md#workstation-restore)
 then checks required commands, downloads and builds missing plugins, and
@@ -128,7 +127,7 @@ interfaces live with their [behavioural contracts](../nvim/behaviour.md).
 ## Read-only handover
 
 **Readiness checkpoint.** [v1.15.0](https://github.com/vmarlier/dotfiles/releases/tag/v1.15.0)
-is the latest release (`git rev-list -n1 v1.15.0` gives its commit). Since v1.12.0: one global instruction source
+is the pre-migration release baseline (`git rev-list -n1 v1.15.0` gives its commit). Since v1.12.0: one global instruction source
 (`ai/AGENTS.md`) linked for Claude Code and Copilot CLI, Keychain-backed
 secrets in `.env.tpl`, an optional Y/N `sre-workstation` clone in `install.sh`,
 grouped and sorted tool lists, Left/Right arrows for the tree, and `lazygit`,
@@ -151,10 +150,21 @@ dry run; `--apply` and the `sre-workstation` clone prompt were not run. Follow t
   in the manifests. [Restore](#restore-review) now includes Neovim.
   Dependency declarations and simulated shell flow were checked, not a
   real clean-Mac installation.
-- **Observability:** v1.11.0 was deployed on OrbStack. The
-  [privacy check](../observability/README.md#privacy-check) covered synthetic
-  data only. No real client exports were enabled for this stack. Treat
-  existing managed telemetry as separate; do not redirect it.
+- **Observability:** owner-approved replacement on 2026-12-20: retire
+  Grafana/Collector/VictoriaMetrics, remove shell OTEL/lifecycle wrappers and
+  the migration-owned local Codex telemetry table, and use the pinned
+  [AgentTelemetry container](../observability/README.md). Existing unrelated
+  edits and tool declarations are preserved. The [approved synthetic validation
+  and live cutover](../observability/README.md#migration-and-verification) passed.
+  The replacement is healthy on loopback port 3100, with all four real history
+  sources and no reported parser/ledger errors. The tested OpenCode SQLite
+  snapshot reader preserves read-only host access and live WAL updates.
+  Former containers/network are gone; keep the old metrics volume and private
+  Grafana environment file until explicit deletion approval. Local Codex OTEL
+  settings from this migration were removed without changing other settings.
+  Open a new terminal for the plain harness commands. Next safe action: use
+  the replacement UI; browser rendering and every interactive upstream feature
+  remain unverified. See the [source boundaries and limits](../observability/README.md#source-and-data-boundaries).
 - **Editor:** the [isolated run](../nvim/architecture.md#isolated-run)
   verified project switching, server attachment, the [approved Terraform
   default](../nvim/behaviour.md#language-assistance) and repeat saves on

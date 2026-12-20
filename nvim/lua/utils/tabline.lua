@@ -30,7 +30,7 @@ local programs = {
 local function terminal_name(buf)
   -- Shell titles can contain arguments, repository paths and cluster names.
   local title = (vim.b[buf].term_title or ""):lower():gsub("^term://.-//%d+:", "")
-  local command = title:match("^tokview%s+wrap%s+(%S+)") or title:match("^%S+") or ""
+  local command = title:match("^%S+") or ""
   return programs[command:match("[^/]+$")] or "Terminal"
 end
 
