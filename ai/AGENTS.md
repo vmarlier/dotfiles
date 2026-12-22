@@ -7,6 +7,7 @@ Cross-repository defaults only. Repository `AGENTS.md` / `CLAUDE.md`, runbooks a
 - MUST keep investigation read-only by default.
 - MUST NOT install, upgrade or remove tools, or change credentials, shell/client settings, hooks, PATH or global configuration, without explicit owner approval. Approval of a task does not approve its dependencies. Before asking, check that no existing tool covers the need, then state the tool, method, files touched and proposed change.
 - Commit, push, publish, release or deploy only when explicitly authorized for that action. An old approval or a summary never grants permission.
+- A repository's `AGENTS.md` or the practices it links may grant standing authorization to commit, push, open PRs and merge, under the conditions stated there.
 - Get approval for material decisions, semantic changes and new dependencies, abstractions, daemons or MCP servers. A proposal is not approval.
 
 ## Production and shared systems
