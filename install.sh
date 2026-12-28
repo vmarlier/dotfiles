@@ -40,6 +40,11 @@ link_config() {
 links() {
     local phase=$1
     link_config "$repo/nvim" "$HOME/.config/nvim"
+    [[ $phase != install ]] || mkdir -p "$HOME/.config/rex"
+    link_config "$repo/rex/init.lua" "$HOME/.config/rex/init.lua"
+    link_config "$repo/rex/dashboard.lua" "$HOME/.config/rex/dashboard.lua"
+    [[ $phase != install ]] || mkdir -p "$HOME/.config/rexdash"
+    link_config "$repo/rex-dashboard/projects.toml" "$HOME/.config/rexdash/projects.toml"
     link_config "$repo/zsh/.zshrc" "$HOME/.zshrc"
     link_config "$repo/zsh/.zsh_aliases.zshrc" "$HOME/.zsh_aliases.zshrc"
     link_config "$repo/zsh/.zsh_export.zshrc" "$HOME/.zsh_export.zshrc"
@@ -200,6 +205,7 @@ done
 for plugin in zsh-autosuggestions zsh-syntax-highlighting; do
     [[ -d "$custom/$plugin" ]] || echo "Would install Oh My Zsh plugin: $plugin"
 done
+[[ -x "$HOME/.local/bin/rexdash" ]] || echo "Would build rexdash into ~/.local/bin (Go, from rex-dashboard/)"
 for definition in Dockerfile compose.yaml container_main.py empty.json manage.py; do
     [[ -f "$repo/observability/$definition" ]] || die "Missing AgentTelemetry definition: $definition"
 done
@@ -255,6 +261,7 @@ export PATH="$brew_prefix/bin:${ASDF_DATA_DIR:-$HOME/.asdf}/shims:$PATH"
 plugins install
 export PATH="${GOBIN:-$HOME/go/bin}:$PATH"
 command -v gopls >/dev/null || go install golang.org/x/tools/gopls@latest
+(cd "$repo/rex-dashboard" && go build -o "$HOME/.local/bin/rexdash" .)
 nvim_dependencies install
 
 if ! command -v claude >/dev/null; then
@@ -268,6 +275,7 @@ echo -e "\n--- Manual Steps Required ---"
 echo "Store missing secrets in the Keychain (security add-generic-password -U -a \"\$USER\" -s <service> -w); services and steps are in docs/workstation.md."
 echo "Download manually: Arc, ITERM2, Rex, RECTANGLE, DisplayLink Manager, Find My, Jabra Direct, Logi Options+, NordVPN, pgAdmin4, Proton Drive, Proton Mail, Proton Authenticator, Proton Pass, qBittorrent, RayCast, Signal, Stocks, Yaak, What's app, Zoom, KeepingYouAwake, FlyCut, OpenUsage"
 echo "Claude accounts: run 'cswap login' for Pleo (slot 1), then personal (slot 2); check with 'cswap list'."
+echo "Rex: enable Settings > General > Remote Control so rexdash can switch sessions."
 echo "Review Settings, Finder sidebar, Dock settings, Widgets.."
 echo "Review SSH configuration, remaining prerequisites and package ownership in docs/workstation.md."
 printf 'Optional AgentTelemetry dashboard: python3 "%s/observability/manage.py" up (builds a container and reads local histories; see observability/README.md).\n' "$repo"

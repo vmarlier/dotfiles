@@ -1,0 +1,84 @@
+# Rex dashboard: projects and tools. Linked to ~/.config/rexdash/projects.toml.
+# Each project becomes one Rex session named after it.
+
+section_order = ["vmarlier", "Side", "Pleo", "Worktree's", "Tools"]
+
+[[project]]
+name = "0. dotfiles"
+path = "~/Git/valentin.marlier/dotfiles"
+section = "vmarlier"
+
+[[project]]
+name = "miniature-fiesta"
+path = "~/Git/valentin.marlier/miniature-fiesta"
+section = "vmarlier"
+
+[[project]]
+name = "flowState"
+path = "~/Git/valentin.marlier/Go/FlowState"
+section = "vmarlier"
+
+[[project]]
+name = "oreDb"
+path = "~/Git/valentin.marlier/Go/OreDB"
+section = "vmarlier"
+
+[[project]]
+name = "pulseLog"
+path = "~/Git/valentin.marlier/Go/PulseLog"
+section = "vmarlier"
+
+[[project]]
+name = "labo alloy pipeline"
+path = "~/Git/valentin.marlier/labo-alloy-pipeline"
+section = "vmarlier"
+
+[[project]]
+name = "homio"
+path = "~/Git/side/homio"
+section = "Side"
+
+[[scan]]
+dir = "~/Git/pleo"
+section = "Pleo"
+exclude_prefix = "worktree__"
+
+[[scan]]
+dir = "~/Git/pleo"
+section = "Worktree's"
+prefix = "worktree__"
+
+[[project]]
+name = "HTTP Client"
+path = "~/Git/valentin.marlier/http-client"
+section = "Tools"
+
+# Keys open the tool as a new tab in the selected project's session.
+[[tool]]
+id = "shell"
+key = "s"
+title = "Shell"
+
+[[tool]]
+id = "claude"
+key = "c"
+title = "Claude Code"
+command = ["claude"]
+
+[[tool]]
+id = "copilot"
+key = "p"
+title = "Copilot CLI"
+command = ["copilot"]
+
+[[tool]]
+id = "opencode"
+key = "o"
+title = "OpenCode"
+command = ["opencode"]
+
+[[tool]]
+id = "nvim"
+key = "n"
+title = "Neovim"
+command = ["nvim"]

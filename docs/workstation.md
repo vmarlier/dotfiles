@@ -10,7 +10,7 @@ documented.
 
 | Boundary | Source and deployment |
 | --- | --- |
-| Linked from this checkout | The installer links [Neovim](../nvim/init.lua) as a directory under `~/.config`, the [Zsh entry point](../zsh/.zshrc), exports and aliases under home, [Starship](../zsh/starship.toml) and the [Brewfile](../brew/Brewfile) under `~/.config`, [asdf defaults](../asdf/README.md) under home. A checkout edit may affect the next session without reinstalling. |
+| Linked from this checkout | The installer links [Neovim](../nvim/init.lua) as a directory under `~/.config`, the [Rex config](../rex/init.lua) and [dashboard](../rex/dashboard.lua) as two files in `~/.config/rex` (Rex keeps its own `ssh_config` there), the [Zsh entry point](../zsh/.zshrc), exports and aliases under home, [Starship](../zsh/starship.toml) and the [Brewfile](../brew/Brewfile) under `~/.config`, [asdf defaults](../asdf/README.md) under home. A checkout edit may affect the next session without reinstalling. |
 | Instructions | [AGENTS.md](../AGENTS.md) is for the checkout. The installer links the single [global workstation policy](../ai/AGENTS.md) to `~/.claude/CLAUDE.md` and `~/.copilot/copilot-instructions.md`; edit only the source. A pre-existing regular file at either destination must be moved aside manually. It leaves `~/AGENTS.md` and `~/.codex/AGENTS.md` alone. |
 | Git and SSH | [Git settings](../git/.gitconfig) and [SSH config](../ssh/config) are manual references, not installer targets. Review identity, URL rewriting and host-specific paths locally. Do not copy credentials, keys or personal values into documentation. |
 | Terminal and fonts | [Font files](../fonts/Fonts/) are copied without replacing existing files in `~/Library/Fonts`. [iTerm2 profiles](../iterm2/Profiles.json) and [colors](../iterm2/Colors.itermcolors) are manual exports. Check the active profile separately before proposing changes. |
@@ -28,6 +28,84 @@ Starship and [title hooks](../zsh/.tab_title.zsh). `EDITOR` and
 command and can include Kubernetes context. [Neovim](../nvim/architecture.md)
 writes its own directory title. The tracked Powerlevel10k file is not sourced
 by this startup path; that is not authorization to remove it.
+
+### Rex dashboard
+
+[Rex](https://www.superlogical.com/rex/docs/customize/actions) is the layer
+above the editor. [`rex/dashboard.lua`](../rex/dashboard.lua) replaces the
+Neovim starter as the project switcher: one Rex session per project, labelled
+with the project name.
+
+- **Candidate (owner request, 2026-12-28):** `dashboard` is a palette picker over the same project list as the old starter (vmarlier,
+  Side, Pleo repositories, `worktree__*`, Tools). Choosing a project switches to
+  its session or creates one with a Shell tab; `● open` marks projects with a
+  session. A top row opens the tool picker. Switching between existing
+  sessions stays with Rex's own `Cmd+K`; the dashboard only adds the curated
+  project list on top of it.
+- `Cmd+Shift+L` runs `launch`: pick a shell, Claude Code, Copilot CLI, OpenCode
+  or Neovim, then a placement (new tab, split right, split below) in the
+  focused terminal's directory. `Ctrl+Cmd+T`, `Ctrl+Cmd+R` and `Ctrl+Cmd+D`
+  open a shell as a tab, right split or lower split without the pickers. Edit
+  `tools` and `static_projects` in the Lua file to change the lists.
+- **Verified (CLI only):** `rex config check` loads both files; the action
+  created a session with the right working directory; tabs and splits (right,
+  below) opened with the requested programs resolved on `PATH`. The pickers and
+  key bindings in the app were confirmed by the owner for the first version;
+  the placement picker and quick keys are unverified. Rex palettes are the
+  only UI available: Rex has no custom GUI block type. The Neovim dashboard is
+  unchanged pending review.
+- **Restore:** the installer links both files. Move an existing regular
+  `~/.config/rex/init.lua` aside first (its content is the tracked
+  `rex/init.lua`), then run `rex config reload`.
+
+#### Switcher (`Cmd+Shift+O`)
+
+The `switch` action in [`rex/dashboard.lua`](../rex/dashboard.lua) is a Rex
+palette, the curated counterpart of `Cmd+K` (which stays untouched): every tab
+of every open session (current session first, `● here`/`● active` marks the
+active tab). Choosing a tab goes straight to it. Below the tabs, each tool (shell, Claude Code, Copilot, OpenCode, Neovim) is listed as a pane to the right, a pane below or a new tab, opened in the working directory of the pane you came from (the `launch` logic). Projects are not listed:
+start or open a project session from the rexdash TUI (`Cmd+Shift+P`). It reads other sessions through `rex session inspect` run
+with `rex.exec`, because Lua session APIs only reach the attached session.
+Verified from the CLI: the action loads and the inspect parsing; the palette
+itself is unverified.
+
+#### rexdash (Go TUI)
+
+[`rex-dashboard/`](../rex-dashboard) is a full-screen bubbletea dashboard that
+drives Rex through its CLI (`rex ls`, `rex new`, `rex window new`, `rex kill`).
+`Cmd+Shift+P` (`dashboard_tui`) opens it in a focused floating layer over the
+current window; pressing it again closes the layer. The TUI quits after it
+opens a project. The old palette stays available as `launch`.
+
+- Project list, scan rules and tools live in
+  [`rex-dashboard/projects.toml`](../rex-dashboard/projects.toml), linked to
+  `~/.config/rexdash/projects.toml` (override with `$REXDASH_CONFIG`).
+- Projects view keys: `Up`/`Down` or `j`/`k` move, `g` `g` / `G` jump to top /
+  bottom, `Enter` open or create the project session, `s`/`c`/`p`/`o`/`n` open
+  a tool tab (shell, Claude Code, Copilot, OpenCode, Neovim), `x` then `y`
+  close the session, `r` refresh, `Tab` switch view, `q`/`Esc` quit.
+  Management: `a` add a project (name, path, section; appended to
+  `projects.toml`), `R` rename it (and its session), `X` remove it from the
+  list. Only projects listed in `projects.toml` can be changed, not scanned
+  ones.
+- Windows view (`Tab` from projects): lists every open
+  session with its windows, the current session first (`Enter` goes to the
+  window, same movement keys), and opens a tool as a pane next to the pane you
+  came from: the tool key splits right, `Shift`+key splits below, in that pane's working directory like `Cmd+D`. The action
+  passes that pane and the starting view to the TUI as `REXDASH_ANCHOR` and
+  `REXDASH_VIEW`, so this view needs the Rex key binds. Management: `a` add a
+  tab to the highlighted session, `A` create a session (name, directory), `r`/`R`
+  rename the tab/session, `x`/`X` close the tab/session (with confirmation).
+- **Build:** the installer builds `~/.local/bin/rexdash` with Go
+  (`cd rex-dashboard && go build -o ~/.local/bin/rexdash .`).
+- **Manual prerequisite:** switching to another session from the TUI needs Rex
+  Settings > General > Remote Control. Without it the session is still created
+  and the TUI shows a hint; switch with `Cmd+K`.
+- **Verified:** `go vet`, `go test`, and in a temporary Rex session the
+  `dashboard_tui` action opened and closed the focused float and the
+  list rendered and navigated, `g g`/`G` and the windows view listed
+  every session's windows and a split pane opened from it. Unverified: focus after opening a project, agent tool tabs from the TUI, session switching with
+  Remote Control on, and a clean-machine install.
 
 ### Secrets in the Keychain
 
