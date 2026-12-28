@@ -20,6 +20,10 @@ alias kdf="kubectl delete -f"
 ### Harness shorthand ###
 alias claud=claude
 
+### Claude accounts (cswap slots), this terminal only ###
+claude-pleo() { cswap run 1 -- "$@"; }
+claude-perso() { cswap run 2 -- "$@"; }
+
 ###
 alias grep="rg"
 alias kubectl=kubecolor
