@@ -14,7 +14,7 @@ repo="$root/dotfiles"
 backups="$root/backups"
 custom="${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}/plugins"
 sre="$root/sre-workstation"
-KEYCHAIN_SERVICES=(github-pat grafana-token env0-api-key env0-api-secret)
+KEYCHAIN_SERVICES=(github-pat grafana-token env0-api-key env0-api-secret incident-io-read-only-token)
 
 die() { echo "Error: $*" >&2; exit 1; }
 
@@ -193,7 +193,7 @@ for tool in \
     asdf brew curl python3 starship uv \
     git \
     kubectl \
-    claude codex copilot opencode \
+    claude codex copilot cswap opencode \
     orb; do
     command -v "$tool" >/dev/null || echo "Not on PATH: $tool"
 done
@@ -260,12 +260,14 @@ nvim_dependencies install
 if ! command -v claude >/dev/null; then
     curl -fsSL https://claude.ai/install.sh | bash
 fi
+command -v cswap >/dev/null || uv tool install claude-swap
 npm install -g lat.md
 sre_workstation install
 
 echo -e "\n--- Manual Steps Required ---"
 echo "Store missing secrets in the Keychain (security add-generic-password -U -a \"\$USER\" -s <service> -w); services and steps are in docs/workstation.md."
-echo "Download manually: Arc, ITERM2, RECTANGLE, DASH, DisplayLink Manager, Find My, Jabra Direct, Logi Options+, Logitech G Hub, NordVPN, pgAdmin4, Proton Drive, Proton Mail, Proton Authenticator, Proton Pass, qBittorrent, RayCast, Signal, Stocks, VLC, Yaak, What's app, Zoom, KeepingYouAwake, FlyCut"
+echo "Download manually: Arc, ITERM2, Rex, RECTANGLE, DisplayLink Manager, Find My, Jabra Direct, Logi Options+, NordVPN, pgAdmin4, Proton Drive, Proton Mail, Proton Authenticator, Proton Pass, qBittorrent, RayCast, Signal, Stocks, Yaak, What's app, Zoom, KeepingYouAwake, FlyCut, OpenUsage"
+echo "Claude accounts: run 'cswap login' for Pleo (slot 1), then personal (slot 2); check with 'cswap list'."
 echo "Review Settings, Finder sidebar, Dock settings, Widgets.."
 echo "Review SSH configuration, remaining prerequisites and package ownership in docs/workstation.md."
 printf 'Optional AgentTelemetry dashboard: python3 "%s/observability/manage.py" up (builds a container and reads local histories; see observability/README.md).\n' "$repo"

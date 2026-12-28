@@ -44,6 +44,7 @@ directly in exports (service `github-pat`).
 | `GRAFANA_TOKEN` | `grafana-token` |
 | `ENV0_API_KEY` | `env0-api-key` |
 | `ENV0_API_SECRET` | `env0-api-secret` |
+| `INCIDENT_IO_READ_ONLY_TOKEN` | `incident-io-read-only-token` |
 | `TF_TOKEN_api_env0_com` | derived from the two env0 values (base64 of `key:secret`) |
 | `GITHUB_PERSONAL_ACCESS_TOKEN` | `github-pat` |
 
@@ -60,6 +61,15 @@ The installer copies the template only when `~/.env` is missing, so on an
 existing machine append the new block from the template to `~/.env` by hand
 and open a new shell. To add a secret, add its line to the template, add a
 row above and store its Keychain item.
+
+### Claude accounts
+
+`claude-pleo` and `claude-perso` ([aliases](../zsh/.zsh_aliases.zshrc)) launch
+Claude Code in the current terminal with `cswap run 1` and `cswap run 2`;
+arguments are passed to `claude`. `cswap` comes from the `claude-swap` package,
+installed as a uv tool. Accounts are local state: on a new Mac run
+`cswap login` for Pleo, then for the personal account, and confirm with
+`cswap list` that they are in slots 1 and 2 (`cswap move` reorders them).
 
 ### Package ownership
 
@@ -96,7 +106,8 @@ local files, copies missing fonts and installs the remaining asdf pins
 from home with the Brew prefix first. The [Neovim restore](../nvim/architecture.md#workstation-restore)
 then checks required commands, downloads and builds missing plugins, and
 installs language servers and parsers. This writes Neovim data, caches,
-state and the local ignored plugin lockfile. It installs native Claude if absent and
+state and the local ignored plugin lockfile. It installs native Claude if absent,
+installs [cswap](#claude-accounts) with uv if absent and
 requests `lat.md` via npm. It no longer provisions the disabled Neovim Node
 provider or asks pipx for a second `aws-sso-util`. No existing tools are
 uninstalled. Failure stops the script but does not roll back prior steps.
