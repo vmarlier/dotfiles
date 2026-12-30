@@ -11,7 +11,7 @@ documented.
 | Boundary | Source and deployment |
 | --- | --- |
 | Linked from this checkout | The installer links [Neovim](../nvim/init.lua) as a directory under `~/.config`, the [Zsh entry point](../zsh/.zshrc), exports and aliases under home, [Starship](../zsh/starship.toml) and the [Brewfile](../brew/Brewfile) under `~/.config`, [asdf defaults](../asdf/README.md) under home. A checkout edit may affect the next session without reinstalling. |
-| Instructions | [AGENTS.md](../AGENTS.md) is for the checkout. The installer links the single [global workstation policy](../ai/AGENTS.md) to `~/.claude/CLAUDE.md` and `~/.copilot/copilot-instructions.md`; edit only the source. A pre-existing regular file at either destination must be moved aside manually. It leaves `~/AGENTS.md` and `~/.codex/AGENTS.md` alone. |
+| Instructions | [AGENTS.md](../AGENTS.md) is for the checkout. The installer links the single [global workstation policy](../ai/AGENTS.md) to every harness's global file: `~/.claude/CLAUDE.md`, `~/.copilot/copilot-instructions.md`, `~/.gemini/GEMINI.md` (Gemini reads `AGENTS.md` only with a `context.fileName` setting), `~/.config/opencode/AGENTS.md` and `~/.codex/AGENTS.override.md` (Codex loads the override first and only one file, so rtk's own `~/.codex/AGENTS.md` and `RTK.md` stay untouched); edit only the source. A pre-existing regular file at a destination must be moved aside manually. It leaves `~/AGENTS.md` alone. |
 | Git and SSH | [Git settings](../git/.gitconfig) and [SSH config](../ssh/config) are manual references, not installer targets. Review identity, URL rewriting and host-specific paths locally. Do not copy credentials, keys or personal values into documentation. |
 | Terminal and fonts | [Font files](../fonts/Fonts/) are copied without replacing existing files in `~/Library/Fonts`. [iTerm2 profiles](../iterm2/Profiles.json) and [colors](../iterm2/Colors.itermcolors) are manual exports. Check the active profile separately before proposing changes. |
 | External | A separate private checkout supplies `swenv` and completion. Local Kubernetes state, service credentials and installed tool data are not repository inputs for an audit. |
@@ -139,7 +139,7 @@ interfaces live with their [behavioural contracts](../nvim/behaviour.md).
 
 **Readiness checkpoint.** [v1.15.0](https://github.com/vmarlier/dotfiles/releases/tag/v1.15.0)
 is the pre-migration release baseline (`git rev-list -n1 v1.15.0` gives its commit). Since v1.12.0: one global instruction source
-(`ai/AGENTS.md`) linked for Claude Code and Copilot CLI, Keychain-backed
+(`ai/AGENTS.md`) linked for Claude Code, Copilot CLI, Gemini, OpenCode and Codex, Keychain-backed
 secrets in `.env.tpl`, an optional Y/N `sre-workstation` clone in `install.sh`,
 grouped and sorted tool lists, Left/Right arrows for the tree, and `lazygit`,
 `shfmt` and the `Tab g l` chord removed (`gopls` now via `go install`). The
