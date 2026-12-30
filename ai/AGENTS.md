@@ -33,3 +33,10 @@ Treat production and shared systems (clusters, cloud accounts, Linear/Slack/GitH
 - Verify with real evidence before claiming success. After an approved install or config change, check version and declarative entry, show the diff and report side effects.
 - Keep replies concise: decisions, findings, errors and commands. Keep full detail for ambiguity, debugging, security and destructive operations.
 - When `rtk` is available, prefix external commands with it (`git status` → `rtk git status`); use `rtk bypass <cmd>` only when output is unusable.
+
+## Available harness
+
+- Claude Code Pro
+- ChatGPT Plus
+- Antigravity Plus
+- OpenCode Go

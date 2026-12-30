@@ -34,3 +34,7 @@ export PATH="$PATH:/Users/valentin.marlier/.local/bin"
 
 # auto tab naming
 source ~/Git/valentin.marlier/dotfiles/zsh/.tab_title.zsh
+
+
+# Added by Antigravity CLI installer
+export PATH="/Users/valentin.marlier/.local/bin:$PATH"

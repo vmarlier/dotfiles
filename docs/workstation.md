@@ -170,6 +170,9 @@ dry run; `--apply` and the `sre-workstation` clone prompt were not run. Follow t
   The replacement is healthy on loopback port 3100, with all four real history
   sources and no reported parser/ledger errors. The tested OpenCode SQLite
   snapshot reader preserves read-only host access and live WAL updates.
+  Antigravity was added as a fifth source on 2026-12-30 (read-only
+  `conversations` mounts, snapshot reader for live WALs) and is live: all 38
+  CLI conversations parse with no errors; the ledger volume was retained.
   Former containers/network are gone; keep the old metrics volume and private
   Grafana environment file until explicit deletion approval. Local Codex OTEL
   settings from this migration were removed without changing other settings.

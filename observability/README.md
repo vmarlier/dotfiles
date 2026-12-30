@@ -2,7 +2,7 @@
 
 [AgentTelemetry](https://github.com/uttamdeb/agent-telemetry) replaces the
 Grafana, OpenTelemetry Collector and VictoriaMetrics project. It reads saved
-Claude Code, Codex, Copilot CLI and OpenCode histories and serves its own UI
+Claude Code, Codex, Copilot CLI, OpenCode and Antigravity histories and serves its own UI
 at [http://127.0.0.1:3100](http://127.0.0.1:3100). Harness commands need no
 wrappers, OTEL exports or shared-daemon changes.
 
@@ -65,9 +65,13 @@ an explicit alternative source home, including disposable test fixtures.
 | Codex | `.codex/sessions`, `.codex/archived_sessions`, optional `.codex/session_index.jsonl` |
 | Copilot CLI | `.copilot/session-state` |
 | OpenCode | `.local/share/opencode` and legacy `.opencode`, only when they contain `opencode.db` |
+| Antigravity | `.gemini/antigravity/conversations`, `.gemini/antigravity-ide/conversations`, `.gemini/antigravity-cli/conversations` |
 
-OpenCode uses directory mounts to keep its SQLite database, WAL and SHM
-replacements visible. Its `auth.json`, when present at container creation,
+OpenCode and Antigravity use directory mounts to keep their SQLite database,
+WAL and SHM replacements visible. Antigravity mounts only each `conversations`
+directory, never the `~/.gemini` roots that also hold logs, config, caches and
+agent working files. Upstream reads the `.db` conversations only; legacy `.pb`
+files are unsupported and counted, not parsed. Its `auth.json`, when present at container creation,
 is hidden behind the public empty JSON file. Recreate the container after
 adding/changing source locations or authentication-file presence. The
 OpenCode directory also contains metadata beyond usage; it is broader than
@@ -97,8 +101,10 @@ Other local users with access to loopback can reach the dashboard.
   Upstream may show recorded, partial, estimated or unavailable usage.
 - Copilot editor/VS Code enrichment, Claude Desktop and other harness sources
   are not mounted by this integration; Copilot CLI session-state is included.
-- The [container launcher](container_main.py) adapts only OpenCode SQLite
-  reads. When upstream detects a database/WAL change, it copies both to a
+- The [container launcher](container_main.py) adapts only OpenCode and
+  Antigravity SQLite reads (Antigravity only while a non-empty WAL exists;
+  otherwise upstream's own read-only reader runs). When upstream opens a
+  database with a WAL, the launcher copies both to a
   private temporary directory, verifies their size/inode/mtime stayed stable,
   and opens the copy read-only. SQLite builds its own WAL index there. Source
   SHM files are never copied or written. An unstable snapshot fails visibly;
@@ -117,18 +123,13 @@ Other local users with access to loopback can reach the dashboard.
 
 ## Migration and verification
 
-The former collector config, datasource and dashboard are removed from Git.
-The shell retains `claud` as a plain shorthand for `claude`; native commands
-receive no telemetry settings. Existing terminal shells and harness processes
-retain their old definitions/environment until replaced. Open a new terminal.
-
-The migration removes only the exact local `[otel]` table introduced by this
-work from `~/.codex/config.toml`, preserving unrelated configuration. Any
-managed or independently configured telemetry remains outside this migration.
-The old `harness-usage` containers/network are retired without deleting their
-metrics volume or private Grafana environment file. Those are no longer used
-by the replacement. No histories are migrated from VictoriaMetrics; the new
-app rebuilds its initial view from available harness histories.
+**Added and verified live, 2026-12-30:** Antigravity as a fifth source. The
+pinned 2.4.0 already parses it, so no upstream bump was needed. After a ledger
+backup, `manage.py up` recreated the container on the existing volume. The
+dashboard is healthy; diagnostics report all 38 Antigravity CLI conversations
+read with no errors, including one with a live WAL, and the other sources are
+unchanged with no parser errors. A synthetic fixture also checked the snapshot
+adapter. Dashboard rendering and billing accuracy remain unchecked.
 
 **Verified, 2026-12-20:** the owner approved isolated validation and live
 cutover. The pinned image parsed synthetic histories for all four sources;
