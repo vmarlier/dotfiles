@@ -49,6 +49,9 @@ links() {
     link_config "$backups/Access/swenv.zsh" "$HOME/.local/bin/swenv"
     link_config "$repo/ai/AGENTS.md" "$HOME/.claude/CLAUDE.md"
     link_config "$repo/ai/AGENTS.md" "$HOME/.copilot/copilot-instructions.md"
+    link_config "$repo/ai/AGENTS.md" "$HOME/.gemini/AGENTS.md"
+    link_config "$repo/ai/AGENTS.md" "$HOME/.config/opencode/AGENTS.md"
+    link_config "$repo/ai/AGENTS.md" "$HOME/.codex/AGENTS.md"
     link_config "$HOME/.kube" "$HOME/kube_contexts"
 }
 
@@ -259,6 +262,9 @@ nvim_dependencies install
 
 if ! command -v claude >/dev/null; then
     curl -fsSL https://claude.ai/install.sh | bash
+fi
+if ! command -v antigravity >/dev/null; then
+curl -fsSL https://antigravity.google/cli/install.sh | bash
 fi
 command -v cswap >/dev/null || uv tool install claude-swap
 npm install -g lat.md

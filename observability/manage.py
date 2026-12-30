@@ -21,13 +21,17 @@ def source_mounts(home):
         (home / ".copilot/session-state", "/home/agent/.copilot/session-state", "Copilot CLI"),
         (home / ".local/share/opencode", "/home/agent/.local/share/opencode", "OpenCode"),
         (home / ".opencode", "/home/agent/.opencode", "OpenCode legacy"),
+        # Only the conversation stores; the roots also hold logs, config and caches.
+        (home / ".gemini/antigravity/conversations", "/home/agent/.gemini/antigravity/conversations", "Antigravity App"),
+        (home / ".gemini/antigravity-ide/conversations", "/home/agent/.gemini/antigravity-ide/conversations", "Antigravity IDE"),
+        (home / ".gemini/antigravity-cli/conversations", "/home/agent/.gemini/antigravity-cli/conversations", "Antigravity CLI"),
     ]
     mounts = []
     for source, target, label in sources:
         if not source.exists():
             print(f"Source absent (skipped): {label}")
             continue
-        # OpenCode needs a directory mount so WAL/SHM replacements stay visible.
+        # OpenCode and Antigravity need directory mounts so WAL/SHM replacements stay visible.
         # Do not mount a legacy config directory that contains no usage database.
         if label.startswith("OpenCode") and not (source / "opencode.db").is_file():
             print(f"Database absent (skipped): {label}")

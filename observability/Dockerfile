@@ -4,7 +4,7 @@ FROM python:3.14-slim@sha256:03d49e06b761277805c529646a538515c22d7b1e2240fc62b70
 ADD --checksum=sha256:14f8ac5521d9880a85e72290b55b25ccd9ffa574300cc84a38bbeb3683c27df8 https://codeload.github.com/uttamdeb/agent-telemetry/tar.gz/d487ec62d55744c825ca26a4773521e09ee187d7 /tmp/source.tar.gz
 ARG APP_UID=501
 ARG APP_GID=20
-RUN mkdir -p /app /data /home/agent/.claude /home/agent/.codex /home/agent/.copilot /home/agent/.local/share \
+RUN mkdir -p /app /data /home/agent/.claude /home/agent/.codex /home/agent/.copilot /home/agent/.gemini /home/agent/.local/share \
     && tar -xzf /tmp/source.tar.gz --strip-components=1 -C /app \
     && rm /tmp/source.tar.gz \
     && (getent group "$APP_GID" >/dev/null || groupadd --gid "$APP_GID" agent) \
