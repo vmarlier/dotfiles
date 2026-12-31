@@ -11,7 +11,8 @@ documented.
 | Boundary | Source and deployment |
 | --- | --- |
 | Linked from this checkout | The installer links [Neovim](../nvim/init.lua) as a directory under `~/.config`, the [Zsh entry point](../zsh/.zshrc), exports and aliases under home, [Starship](../zsh/starship.toml) and the [Brewfile](../brew/Brewfile) under `~/.config`, [asdf defaults](../asdf/README.md) under home. A checkout edit may affect the next session without reinstalling. |
-| Instructions | [AGENTS.md](../AGENTS.md) is for the checkout. The installer links the single [global workstation policy](../ai/AGENTS.md) to every harness's global file: `~/.claude/CLAUDE.md`, `~/.copilot/copilot-instructions.md`, `~/.gemini/GEMINI.md` (Gemini reads `AGENTS.md` only with a `context.fileName` setting), `~/.config/opencode/AGENTS.md` and `~/.codex/AGENTS.override.md` (Codex loads the override first and only one file, so rtk's own `~/.codex/AGENTS.md` and `RTK.md` stay untouched); edit only the source. A pre-existing regular file at a destination must be moved aside manually. It leaves `~/AGENTS.md` alone. |
+| Instructions | [AGENTS.md](../AGENTS.md) is for the checkout. The installer links the single [global workstation policy](../ai/AGENTS.md) to every harness's global file: `~/.claude/CLAUDE.md`, `~/.copilot/copilot-instructions.md`, `~/.gemini/GEMINI.md` (Gemini reads `AGENTS.md` only with a `context.fileName` setting), `~/.config/opencode/AGENTS.md` and `~/.codex/AGENTS.override.md` (Codex loads the override first and only one file, so rtk's own `~/.codex/AGENTS.md` and `RTK.md` stay untouched); edit only the source. It also links [CONSTITUTION.md](../ai/CONSTITUTION.md) to `~/CONSTITUTION.md`. A pre-existing regular file at a destination must be moved aside manually. It leaves `~/AGENTS.md` alone. |
+| AI skills | `install.sh --apply` installs missing default global skills listed in `AI_SKILLS` into `~/.agents/skills/` via `npx --yes skills add ... -g -y` (`backnotprop/pstack` and `mattpocock/skills`). `--check` reports missing global skill directories without hitting the network. |
 | Git and SSH | [Git settings](../git/.gitconfig) and [SSH config](../ssh/config) are manual references, not installer targets. Review identity, URL rewriting and host-specific paths locally. Do not copy credentials, keys or personal values into documentation. |
 | Terminal and fonts | [Font files](../fonts/Fonts/) are copied without replacing existing files in `~/Library/Fonts`. [iTerm2 profiles](../iterm2/Profiles.json) and [colors](../iterm2/Colors.itermcolors) are manual exports. Check the active profile separately before proposing changes. |
 | External | A separate private checkout supplies `swenv` and completion. Local Kubernetes state, service credentials and installed tool data are not repository inputs for an audit. |
@@ -92,7 +93,7 @@ separate from this repository's restore decisions.
 The [checkout-first bootstrap](../README.md#workstation-bootstrap) defaults
 to `--check`. It inspects
 link destinations, local file types, asdf registration coverage, command
-availability, lazy.nvim, Mason binaries and shell plugin directories. It
+availability, lazy.nvim, Mason binaries, global AI skill directories and shell plugin directories. It
 does not inventory every plugin or parser. It stops on a conflict; missing
 commands are advisory. It does not run Neovim or package managers, source files, read
 secret values, test private access or predict remote install success.
@@ -108,7 +109,7 @@ then checks required commands, downloads and builds missing plugins, and
 installs language servers and parsers. This writes Neovim data, caches,
 state and the local ignored plugin lockfile. It installs native Claude if absent,
 installs [cswap](#claude-accounts) with uv if absent and
-requests `lat.md` via npm. It no longer provisions the disabled Neovim Node
+installs missing global skills from `AI_SKILLS` via `npx --yes skills add ... -g -y`. It no longer provisions the disabled Neovim Node
 provider or asks pipx for a second `aws-sso-util`. No existing tools are
 uninstalled. Failure stops the script but does not roll back prior steps.
 
