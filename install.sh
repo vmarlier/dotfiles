@@ -53,6 +53,7 @@ links() {
     link_config "$repo/ai/AGENTS.md" "$HOME/.config/opencode/AGENTS.md"
     # Codex prefers the override and loads one file; rtk owns ~/.codex/AGENTS.md.
     link_config "$repo/ai/AGENTS.md" "$HOME/.codex/AGENTS.override.md"
+    link_config "$repo/ai/CONSTITUTION.md" "$HOME/CONSTITUTION.md"
     link_config "$HOME/.kube" "$HOME/kube_contexts"
 }
 
@@ -184,11 +185,41 @@ sre_workstation() {
     fi
 }
 
+# Global agent skills installed via `npx skills add ... -g`. Sorted by repo, then skill.
+AI_SKILLS=(
+    "backnotprop/pstack how in-your-own-words recall reframe sharpen why"
+    "mattpocock/skills grill-me grilling"
+)
+
+ai_skills() {
+    local phase=$1 entry repo_spec skill missing
+    local -a parts args
+    for entry in "${AI_SKILLS[@]}"; do
+        read -r -a parts <<< "$entry"
+        repo_spec=${parts[0]}
+        args=()
+        missing=0
+        for skill in "${parts[@]:1}"; do
+            args+=(--skill "$skill")
+            if [[ ! -d "$HOME/.agents/skills/$skill" ]]; then
+                missing=1
+                if [[ $phase == inspect ]]; then
+                    echo "Would install global skill: $skill ($repo_spec)"
+                fi
+            fi
+        done
+        if [[ $phase == install && $missing == 1 ]]; then
+            npx --yes skills add "$repo_spec" "${args[@]}" -g -y
+        fi
+    done
+}
+
 links inspect
 plugins inspect
 nvim_dependencies inspect
 keychain_report
 sre_workstation inspect
+ai_skills inspect
 file="$HOME/.env"
 [[ ! -L "$file" && ( ! -e "$file" || -f "$file" ) ]] ||
     die "Expected a regular local file: ${file##*/}"
@@ -268,7 +299,7 @@ if ! command -v antigravity >/dev/null; then
 curl -fsSL https://antigravity.google/cli/install.sh | bash
 fi
 command -v cswap >/dev/null || uv tool install claude-swap
-npm install -g lat.md
+ai_skills install
 sre_workstation install
 
 echo -e "\n--- Manual Steps Required ---"
